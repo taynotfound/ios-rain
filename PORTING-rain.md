@@ -221,7 +221,8 @@ boot-args line is limited to 608 characters (about 455 are taken before ours).
 | 1037 | GPU submissions also wait for the frame just replaced (`fRetireHold`) | lines still there |
 | 1038 | `applog_name` programs also get `CFLOG_FORCE_STDERR=1` | did not show NSException reasons |
 | 1039 | boot arg `rain_swapwait` (0: 2 queued, 1 default: 1 queued, 2: wait like 1033) | default 1: lines still there; 2 not tested yet |
-| 1040 | `DisplayPipePlaneBaseAlignment` / `DisplayPipeStrideRequirements` as dictionaries | CI 46094264523, not tested yet |
+| 1040 | `DisplayPipePlaneBaseAlignment` / `DisplayPipeStrideRequirements` as dictionaries | CI 46094264523; booted as Z7, video still unverified (YouTube too slow to reach playback) |
+| 1041 | boot-arg `rain_scancheck=1`: fingerprint each scaled frame when shown and again at the next present | CI 46996515651, not tested yet |
 
 Observed:
 - **Video:** with `sweetscan=mediaserverd` the kernel printed the heap strings of the
@@ -245,3 +246,25 @@ Observed:
 
 Next: boot 1040 with `rain_swapwait=2` after the userdata flash with the new GPU user space;
 check YouTube, Safari and the lines in one boot.
+
+## 2026-12-03: Z7 (1040, `rain_swapwait=2`, fresh userdata with userland `0fac4ba`)
+
+Observed (log `build-rain/usblog-Z7.txt`, not in git):
+- Lines still show, worst in heavy apps (the user says that was so in almost every boot,
+  so the earlier "no lines with hwscale off" (S1) is not solid evidence).
+- Very slow: median 27 fps, nearly every frame late. 60 fps only when idle.
+- The kernel's own counters stayed clean: 0 swaps of a surface still on the panel,
+  0 frames shown before the GPU was done. MDP top interrupt status was always `0x8000100`
+  (INTF1 vsync + PP0 done), never bit 26 (INTF1 underrun).
+- First boot after the flash: syncdefaultsd crashed 16x, assetsd 7x, MapKit 6x
+  (`VectorKit received null texture from Metal`), several widget check-in timeouts.
+- YouTube and Safari started (no crash); the user gave up before a video or a page showed.
+- Wi-Fi bars still empty.
+
+Checked and ruled out: GPU-pool surfaces mapped cached in user space. `mapCache =
+kIOMapDefaultCache` takes the descriptor's mode, and `topaz_gpu_pool_md` is write-combined.
+
+Next: boot 1041 with `rain_scancheck=1` and swapwait at its default, open heavy apps until lines show.
+`RAIN CHK: frame on the panel changed` lines mean something draws into a frame that is
+already shown (a timing problem). Lines on screen with 0 changed frames mean the frame
+was already wrong when shown, or the scaler is drawing them.
