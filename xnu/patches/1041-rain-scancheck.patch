@@ -1,0 +1,191 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Thu, 3 Dec 2026 01:30:00 +0100
+Subject: [PATCH] rain-1041: rain_scancheck, is a scaled frame written while on the panel
+
+Z7 (1040, rain_swapwait=2): lines still show, yet the kernel counted no
+swap of an on-panel surface and no frame shown before the GPU was done.
+Boot-arg rain_scancheck=1 fingerprints each scaled frame (every 8th row,
+16 column bands, through the write-combined mapping the MDP reads too)
+when shown, and again at the next present while it is still scanned.
+"RAIN CHK: frame on the panel changed" means something drew into a shown
+frame; none while lines show means the frame was wrong when shown (or the
+scaler). Off by default.
+---
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+index cfef18d..693fedf 100644
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -110,6 +110,7 @@ extern "C" vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
+ #include <IOKit/system.h>
+ #include <pexpert/pexpert.h>
+ #include <kern/clock.h>
++#include <libkern/OSAtomic.h>
+ #include <sys/proc.h>
+ 
+ enum {
+@@ -968,6 +969,141 @@ rain_fb_report(void)
+ 	rain_fb_reused = rain_fb_latch_late = rain_fb_undrawn = rain_fb_waits = rain_fb_wait_late = 0;
+ }
+ 
++/*
++ * rain-1041: boot-arg rain_scancheck=1. Is a scaled frame written to while the panel shows it?
++ * When a frame is shown it is fingerprinted (every 8th row, 16 column bands, read through the
++ * write-combined mapping, i.e. what the MDP fetches); at the next present, while the MDP still
++ * scans it, it is fingerprinted again. A difference: something drew into a frame on the panel.
++ * No difference while lines show: the frame was already wrong when shown, or the scaler.
++ */
++#define RAIN_CHK_STEP   8
++#define RAIN_CHK_BANDS  16
++#define RAIN_CHK_ROWS   (4096 / RAIN_CHK_STEP)
++static int rain_chk_on = -1;
++static SweetSurface *rain_chk_surf;
++static const uint8_t *rain_chk_base;
++static uint32_t rain_chk_stride, rain_chk_bytes, rain_chk_h;
++static uint64_t rain_chk_when;
++static uint64_t rain_chk_sum[RAIN_CHK_ROWS][RAIN_CHK_BANDS];
++static uint32_t rain_chk_frames, rain_chk_changed, rain_chk_rows;
++static uint64_t rain_chk_ns, rain_chk_last;
++static volatile UInt32 rain_chk_busy;  /* present runs on the vsync timer and the presenter thread */
++
++static bool
++rain_chk_enabled(void)
++{
++	if (rain_chk_on < 0) {
++		rain_chk_on = 0;
++		PE_parse_boot_argn("rain_scancheck", &rain_chk_on, sizeof(rain_chk_on));
++	}
++	return rain_chk_on > 0;
++}
++
++/* Fingerprint (store) or compare one frame; returns rows with a changed band, *bandsOut their columns. */
++static uint32_t
++rain_chk_pass(bool store, uint32_t *firstRow, uint32_t *bandsOut)
++{
++	uint32_t words = rain_chk_bytes / 8, per = words / RAIN_CHK_BANDS, changed = 0, bands = 0;
++
++	*firstRow = UINT32_MAX;
++	for (uint32_t r = 0; r * RAIN_CHK_STEP < rain_chk_h && r < RAIN_CHK_ROWS; r++) {
++		const volatile uint64_t *p = (const volatile uint64_t *)(rain_chk_base + (uint64_t)r * RAIN_CHK_STEP * rain_chk_stride);
++		bool hit = false;
++		for (uint32_t b = 0; b < RAIN_CHK_BANDS; b++) {
++			uint32_t end = b == RAIN_CHK_BANDS - 1 ? words : (b + 1) * per;
++			uint64_t x = 0;
++			for (uint32_t i = b * per; i < end; i++) {
++				x = ((x << 7) | (x >> 57)) ^ p[i];
++			}
++			if (store) {
++				rain_chk_sum[r][b] = x;
++			} else if (x != rain_chk_sum[r][b]) {
++				hit = true;
++				bands |= 1u << b;
++			}
++		}
++		if (hit) {
++			changed++;
++			if (*firstRow == UINT32_MAX) {
++				*firstRow = r * RAIN_CHK_STEP;
++			}
++		}
++	}
++	*bandsOut = bands;
++	return changed;
++}
++
++/* At every present, before anything new is shown: did the frame on the panel change since it was shown? */
++static void
++rain_chk_end_locked(void)
++{
++	if (rain_chk_surf == NULL) {
++		return;
++	}
++	uint64_t t0 = mach_absolute_time(), ns = 0, onNs = 0;
++	uint32_t row, bands, rows = rain_chk_pass(false, &row, &bands);
++	absolutetime_to_nanoseconds(t0 - rain_chk_when, &onNs);
++	if (rows != 0) {
++		rain_chk_changed++;
++		rain_chk_rows += rows;
++		if (rain_chk_changed <= 3 || rain_chk_changed % 50 == 0) {
++			IOLog("RAIN CHK: frame on the panel changed after %llu ms: %u of %u sampled rows, first y %u, column bands %#x of 16 (frame %ux%u)\n",
++			    onNs / 1000000, rows, (rain_chk_h + RAIN_CHK_STEP - 1) / RAIN_CHK_STEP, row, bands,
++			    rain_chk_bytes / 4, rain_chk_h);
++		}
++	}
++	rain_chk_surf->release();
++	rain_chk_surf = NULL;
++	absolutetime_to_nanoseconds(mach_absolute_time() - t0, &ns);
++	rain_chk_ns += ns;
++}
++
++static void
++rain_chk_end(void)
++{
++	if (OSCompareAndSwap(0, 1, &rain_chk_busy)) {
++		rain_chk_end_locked();
++		OSCompareAndSwap(1, 0, &rain_chk_busy);
++	}
++}
++
++/* A scaled frame goes on the panel: remember its fingerprint. Skipped while the other thread checks. */
++static void
++rain_chk_begin(SweetSurface *s, const uint8_t *base, uint32_t stride, uint32_t bytes, uint32_t h)
++{
++	uint64_t t0 = mach_absolute_time(), ns = 0;
++	uint32_t row, bands;
++
++	if (!OSCompareAndSwap(0, 1, &rain_chk_busy)) {
++		return;
++	}
++	rain_chk_end_locked();
++	if (base == NULL || bytes < 8 * RAIN_CHK_BANDS) {
++		OSCompareAndSwap(1, 0, &rain_chk_busy);
++		return;
++	}
++	s->retain();
++	rain_chk_surf = s;
++	rain_chk_base = base;
++	rain_chk_stride = stride;
++	rain_chk_bytes = bytes & ~7u;
++	rain_chk_h = h;
++	(void)rain_chk_pass(true, &row, &bands);
++	rain_chk_when = mach_absolute_time();
++	rain_chk_frames++;
++	absolutetime_to_nanoseconds(rain_chk_when - t0, &ns);
++	rain_chk_ns += ns;
++	absolutetime_to_nanoseconds(rain_chk_when - rain_chk_last, &ns);
++	if (ns >= 5000000000ull) {
++		IOLog("RAIN CHK: %u frames checked, %u changed while on the panel (%u sampled rows), %llu us a frame for the check\n",
++		    rain_chk_frames, rain_chk_changed, rain_chk_rows, rain_chk_ns / 1000 / (rain_chk_frames ? rain_chk_frames : 1));
++		rain_chk_frames = rain_chk_changed = rain_chk_rows = 0;
++		rain_chk_ns = 0;
++		rain_chk_last = rain_chk_when;
++	}
++	OSCompareAndSwap(1, 0, &rain_chk_busy);
++}
++
+ /*
+  * rain-1035: called by RedwoodGPU before a submission that names surface `s`: while `s` is still on
+  * the panel (the MDP scans it until it latches the next frame, a vsync at most), drawing into it
+@@ -1752,6 +1888,11 @@ AppleCLCD::directPresent(const uint8_t *rec)
+ 		uint32_t cx = fFitCrop ? (uint32_t)(((uint64_t)fFitCrop * s->width / (fWidth + 2 * fFitCrop) + 2) & ~3ull) : 0;
+ 		uint64_t pa = s->scanoutPhys + s->offset + (uint64_t)cx * 4;
+ 		if ((pa & 0xf) == 0 && 2 * cx < s->width && pa + (uint64_t)s->height * s->bytesPerRow < (1ull << 32)) {
++			if (rain_chk_enabled()) {
++				uintptr_t kva = s->kernelAddress();
++				rain_chk_begin(s, kva ? (const uint8_t *)(kva + s->offset + (uint64_t)cx * 4) : NULL, s->bytesPerRow,
++				    (s->width - 2 * cx) * 4, s->height);
++			}
+ 			scanScaled(pa, s->bytesPerRow, s->width - 2 * cx, s->height);
+ 			IOLockLock(fLock);
+ 			fLastVA = NULL;
+@@ -1842,6 +1983,9 @@ AppleCLCD::present(const uint8_t *rec)
+ 		return;
+ 	}
+ 	fConsShown = false;
++	if (rain_chk_enabled()) {
++		rain_chk_end();         /* rain-1041: the frame still on the panel, before anything replaces it */
++	}
+ 	if (directPresent(rec)) {
+ 		if (!fConsolePaused) {
+ 			int quiet = 0;
+-- 
