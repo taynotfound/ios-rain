@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Thu, 3 Dec 2026 01:55:00 +0100
+Subject: [PATCH] rain-1042: rain_scalealt, scaler off every other N seconds
+
+C1 (1041, rain_scancheck=1): 4515 scaled frames checked, 0 changed while
+on the panel, with lines everywhere. Nothing draws into shown frames, so
+the lines are in the frames when shown, or come from the VIG0 scaler.
+rain_scalealt=N switches the scaler off (CPU fit of the same surfaces)
+every other N seconds: lines that blink with it are the scaler's.
+---
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+index 693fedf..fdcf096 100644
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -1879,7 +1879,27 @@ AppleCLCD::directPresent(const uint8_t *rec)
+ 	rain_fb_undrawn += !topaz_surface_drawn(s, 100);
+ 	absolutetime_to_nanoseconds(mach_absolute_time() - gpuWaitStart, &gpuWaitNs);
+ 	sweet_fps_gpu_ns += gpuWaitNs;
+-	if (fHwScale && s->gpuPool && s->scanoutPhys != 0 && s->bytesPerElement == 4 &&
++	/*
++	 * rain-1042: boot-arg rain_scalealt=N: the scaler is off every other N seconds (the CPU fit
++	 * shows the same surfaces). Lines that come and go with it are the scaler's; lines that stay
++	 * are in the frames.
++	 */
++	static uint32_t scaleAlt = UINT32_MAX;
++	static bool altOff;
++	if (scaleAlt == UINT32_MAX) {
++		scaleAlt = 0;
++		PE_parse_boot_argn("rain_scalealt", &scaleAlt, sizeof(scaleAlt));
++	}
++	if (scaleAlt != 0) {
++		uint64_t ns = 0;
++		absolutetime_to_nanoseconds(mach_absolute_time(), &ns);
++		bool off = ((ns / NSEC_PER_SEC) / scaleAlt) & 1;
++		if (off != altOff) {
++			altOff = off;
++			IOLog("RAIN ALT: scaler %s\n", off ? "OFF (CPU fit)" : "ON");
++		}
++	}
++	if (fHwScale && !altOff && s->gpuPool && s->scanoutPhys != 0 && s->bytesPerElement == 4 &&
+ 	    s->width == fLogicalW && s->height == fLogicalH && (s->bytesPerRow & 0xf) == 0) {
+ 		/*
+ 		 * fit=3: the canvas is scaled to fWidth + 2 * fFitCrop columns and fFitCrop cut off each side.
+-- 
