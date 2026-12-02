@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Thu, 3 Dec 2026 02:20:00 +0100
+Subject: [PATCH] rain-1043: rain_surflog, every surface create/map/drop of named processes
+
+C1: mediaserverd dies with SIGSEGV in H264SW.videocodec, a 3-plane copy
+writing to far 0x30b800040 (unmapped). rain_surflog=mediaserverd logs
+each of its surface creates (with plane offsets and sizes), view maps
+(address ranges) and view drops, to match the far against its buffers.
+---
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
+index 64ceef5..dc6b274 100644
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -651,6 +651,37 @@ public:
+ 
+ OSDefineMetaClassAndStructors(SweetSurfaceRef, OSObject);
+ 
++/*
++ * rain-1043: boot-arg rain_surflog=name1,name2: every surface create, view map and view drop of
++ * these processes, with addresses (match a crash's far against the views it had).
++ */
++static bool
++rain_surflog_match(void)
++{
++	static int state = -1;
++	static char names[128];
++	if (state < 0) {
++		state = PE_parse_boot_argn("rain_surflog", names, sizeof(names)) && names[0] != 0;
++	}
++	if (!state) {
++		return false;
++	}
++	char name[32];
++	proc_selfname(name, sizeof(name));
++	size_t n = strlen(name);
++	for (const char *p = names; *p != 0;) {
++		size_t len = 0;
++		while (p[len] != 0 && p[len] != ',') {
++			len++;
++		}
++		if (len == n && n != 0 && strncmp(p, name, n) == 0) {
++			return true;
++		}
++		p += len + (p[len] == ',' ? 1 : 0);
++	}
++	return false;
++}
++
+ void
+ SweetSurfaceRef::free()
+ {
+@@ -659,7 +690,7 @@ SweetSurfaceRef::free()
+ 	if (state != NULL && surface != NULL && dropped < 4000) {
+ 		char name[32];
+ 		proc_selfname(name, sizeof(name));
+-		if (strcmp(name, "backboardd") == 0) {
++		if (strcmp(name, "backboardd") == 0 || rain_surflog_match()) {
+ 			dropped++;
+ 			IOLog("SSDROP %s id %u state %#llx data %#llx count %u detached %d\n", name, surface->id,
+ 			    (unsigned long long)state->getAddress(), data ? (unsigned long long)data->getAddress() : 0ULL, count, detached);
+@@ -846,6 +877,14 @@ IOSurfaceRootUserClient::addRef(SweetSurface *s, SweetSurfaceRef **refOut, bool
+ 	ref->count = 1;
+ 	ref->data = s->memory->createMappingInTask(fTask, 0, kIOMapAnywhere | s->mapCache);
+ 	ref->state = s->state->createMappingInTask(fTask, 0, kIOMapAnywhere | kIOMapReadOnly);
++	if (rain_surflog_match()) {
++		char name[32];
++		proc_selfname(name, sizeof(name));
++		IOLog("RAIN SURF: %s map id %u data %#llx-%#llx fmt 0x%x %ux%u planes %u\n", name, s->id,
++		    ref->data ? (unsigned long long)ref->data->getAddress() : 0ULL,
++		    ref->data ? (unsigned long long)(ref->data->getAddress() + ref->data->getLength()) : 0ULL,
++		    s->pixelFormat, s->width, s->height, s->planeCount);
++	}
+ 	if (ref->data == NULL || ref->state == NULL) {
+ 		ref->release();
+ 		return kIOReturnVMError;
+@@ -1155,7 +1194,14 @@ IOSurfaceRootUserClient::create(IOExternalMethodArguments *args)
+ 			}
+ 		}
+ 	}
+-	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64) {
++	if (ret == kIOReturnSuccess && s->planeCount > 1 && rain_surflog_match()) {
++		for (uint32_t i = 0; i < s->planeCount; i++) {
++			IOLog("RAIN SURF: id %u plane %u %ux%u bpe %u bpr %u offset %u size %u\n", s->id, i, s->planes[i].width,
++			    s->planes[i].height, s->planes[i].bytesPerElement, s->planes[i].bytesPerRow, s->planes[i].offset,
++			    s->planes[i].size);
++		}
++	}
++	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64 || rain_surflog_match()) {
+ 		char name[32];
+ 		proc_selfname(name, sizeof(name));
+ 		sweet_surface_creates_logged++;
+-- 
