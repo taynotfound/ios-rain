@@ -222,7 +222,8 @@ boot-args line is limited to 608 characters (about 455 are taken before ours).
 | 1038 | `applog_name` programs also get `CFLOG_FORCE_STDERR=1` | did not show NSException reasons |
 | 1039 | boot arg `rain_swapwait` (0: 2 queued, 1 default: 1 queued, 2: wait like 1033) | default 1: lines still there; 2 not tested yet |
 | 1040 | `DisplayPipePlaneBaseAlignment` / `DisplayPipeStrideRequirements` as dictionaries | CI 46094264523; booted as Z7, video still unverified (YouTube too slow to reach playback) |
-| 1041 | boot-arg `rain_scancheck=1`: fingerprint each scaled frame when shown and again at the next present | CI 46996515651, not tested yet |
+| 1041 | boot-arg `rain_scancheck=1`: fingerprint each scaled frame when shown and again at the next present | CI 46996515651; C1: 4515 frames, **0 changed on the panel** |
+| 1042 | boot-arg `rain_scalealt=N`: scaler off (CPU fit) every other N s | CI 46998138342, boot A1 |
 
 Observed:
 - **Video:** with `sweetscan=mediaserverd` the kernel printed the heap strings of the
@@ -268,3 +269,17 @@ Next: boot 1041 with `rain_scancheck=1` and swapwait at its default, open heavy 
 `RAIN CHK: frame on the panel changed` lines mean something draws into a frame that is
 already shown (a timing problem). Lines on screen with 0 changed frames mean the frame
 was already wrong when shown, or the scaler is drawing them.
+
+## 2026-12-03: C1 (1041, `rain_scancheck=1`, swapwait default)
+
+- Lines everywhere (YouTube, keyboard, notifications), yet **0 of 4515 scaled frames changed while on
+  the panel** (sampled every 8th row, 16 column bands). Nothing draws into shown frames: the
+  swap/latch/timing patches 1033-1039 address a cause that is not there. The lines are in the frame
+  when it is shown, or come from the VIG0 scaler. 1042 (`rain_scalealt=10`) tells these apart.
+- FPS fine with swapwait at its default (user). Z7's lag was `rain_swapwait=2`.
+- **Video:** with 1040 the NSException is gone; mediaserverd now dies with SIGSEGV in
+  `/System/Library/VideoCodecs/H264SW.videocodec` (func 0x1f0f4c894 + 128, unslid): a 3-plane copy
+  (`str q0/q1/q2`) writes past its destination (far 0x30b800040, unmapped; the map below it,
+  0x240000000-0x280000000, is read-only). Next: log mediaserverd's YUV surface creations
+  (plane offsets/sizes) and its CVPixelBuffer destinations.
+- Safari: WebContent restarted ~10 times in a minute, pages black or white (no CRASH line: cause open).
