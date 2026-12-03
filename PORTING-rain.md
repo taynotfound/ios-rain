@@ -331,3 +331,34 @@ Video (H264SW high-bits bug): static trace, still open. Ruled out so far:
   offsets. The faulting store target was exactly mapping + 4 GB (+8 GB in C1).
 Next: a kernel log of each mediaserverd lookup/lock result (id, returned base, existing or not). Compare it
 with the fault address on the same boot. Also check whether a decode surface is used after its mapping is gone.
+
+## 2026-12-03: research pass (other ports, web) and fixes 1045 + `bbdfd`
+
+Sources checked: upstream MakrSas/ios-topaz (nothing new since `e477291`, 2026-10-22; GitHub issues are off on
+both repos), DC28088/ios-sweet NOTES.md and patches, GitHub code search, web search on A610/freedreno.
+
+- **Video, fix 1045 (kernel CI 47008517272):** ios-sweet hit the same mediaserverd crash in Nov 2026, same
+  function and instruction (unslid PC 0x1f0f4c914 = 0x1f0f4c894 + 0x80, `str q0,[x10,x3]`), and changed the
+  plane block of the IOSurface lock result (their 0211). Checked here against iOS 16 IOSurface.framework:
+  `IOSurfaceClientGetBytesPerRowOfPlane` reads client + 0xe0 + 0x80*plane = plane block + 0x10; we wrote the
+  stride at + 0x08, which no getter reads. So every 420v video frame said 0 bytes per row. All other plane
+  fields match their getters (width +0x00, height +0x04, offset +0x0c, size +0x14, bytes/element +0x18,
+  element w/h +0x1a/+0x1b). Not yet proven that this ends the crash (ios-sweet did not confirm either).
+  ios-sweet's other video fix (0207, `DisplayPipePlaneBaseAlignment` as a dictionary) is our 1040 already.
+- **Lines:** ios-sweet's tearing came from its CPU copy timing, a path our scaled frames do not take (1041:
+  0 of 4515 frames changed while shown). An SM6115 (A610) drm/msm thread links rendering corruption to UBWC
+  settings and `FD_MESA_DEBUG=noubwc`; Mesa issues on other Adrenos are worked around with `gmem`/`sysmem`/
+  `nobin`. Our GMEM size (0x21000) and UBWC (RB_NC_MODE_CNTL 0x9 = highest bank bit 13, Mesa told 13) are
+  self-consistent, so this is a guess. Tool for the test: `bbd_wrap.c` now takes boot-arg
+  `bbdfd=<flags>` and sets `FD_MESA_DEBUG` for backboardd (userland CI 47008813227; needs the GPU user space
+  installed and a userdata flash, which tomorrow's flash includes).
+- **Notification prompt loop:** no sandbox denials (policy is permissive). SpringBoard calls AppleKeyStore
+  selector 8 many times and selector 32 twice; both return 0xe00002c7 (our stub does not know them).
+  Link to the loop is not shown; which `aks_*` call selector 8 is was not established.
+- **Safari black/white:** O1 has one WebContent exec and no crash lines; nothing to act on from these logs.
+
+Test plan for the next flash (one boot each, same image):
+1. 1045, normal args: open a YouTube video. Look for `CRASH mediaserverd` lines.
+2. Same + `bbdfd=noubwc`: lines yes/no in a heavy app (keyboard, YouTube).
+3. Same + `bbdfd=sysmem`: lines yes/no.
+4. Same + `rain_scalealt=10` (needs 1042 in the build: it is) or `sweetfb_hwscale=0`: lines yes/no.
