@@ -243,8 +243,8 @@ struct eagl {
 	id object;                      /* the EAGLContext */
 	struct redwood_gl *gl;
 	unsigned long api;
-	struct image images[256];
-	unsigned image_count;
+	struct image *images;           /* grows: backboardd keeps several hundred IOSurface textures alive at once */
+	unsigned image_count, image_room;
 	GLuint framebuffer;             /* the one bound */
 	GLuint colour;                  /* ... and the texture that is its colour attachment (0: none, or no texture) */
 	GLuint reader;                  /* a framebuffer of ours, to read a texture back */
@@ -551,9 +551,16 @@ image_new(struct eagl *e, GLuint texture, IOSurfaceRef surface)
 	struct image *image = image_of(e, texture);
 
 	if (image == NULL) {
-		if (e->image_count == sizeof(e->images) / sizeof(e->images[0])) {
-			say("redwood-gl: more textures with IOSurfaces than there is room for\n");
-			return NULL;
+		if (e->image_count == e->image_room) {
+			/* a fixed 256 drew every later icon, label and key black (Z7, C1, A1: 600+ refusals a boot) */
+			unsigned room = e->image_room ? 2 * e->image_room : 256;
+			struct image *grown = realloc(e->images, room * sizeof(*grown));
+			if (grown == NULL) {
+				say("redwood-gl: no memory for %u textures with IOSurfaces\n", room);
+				return NULL;
+			}
+			e->images = grown;
+			e->image_room = room;
 		}
 		image = &e->images[e->image_count++];
 	} else {
@@ -3619,6 +3626,7 @@ my_dealloc(id self, SEL selector)
 			current = NULL;
 		}
 		redwood_gl_destroy(e->gl);
+		free(e->images);
 		free(e);
 	}
 	((void (*)(struct objc_super *, SEL))objc_msgSendSuper)(&super, selector);
