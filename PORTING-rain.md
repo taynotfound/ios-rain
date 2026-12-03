@@ -283,3 +283,18 @@ was already wrong when shown, or the scaler is drawing them.
   0x240000000-0x280000000, is read-only). Next: log mediaserverd's YUV surface creations
   (plane offsets/sizes) and its CVPixelBuffer destinations.
 - Safari: WebContent restarted ~10 times in a minute, pages black or white (no CRASH line: cause open).
+
+## 2026-12-03: black icons/text/keys = redwood-gl texture table; T1 (1043 + userland `eagl.c` fix)
+
+- Photos from A1 showed black rectangles where icons, text cells and keys belong. backboardd's log said
+  `redwood-gl: more textures with IOSurfaces than there is room for` 600+ times a boot: `eagl.c` had a fixed
+  `struct image images[256]`. It now grows (userland CI 47000673028, installed, userdata flashed). T1: 0 refusals.
+- A1 (`rain_scalealt=10`): the user did not report blinking. The scaler question is still open.
+- **Video:** H264SW writes to the right buffer with the wrong upper 32 bits. Surface 936 mapped at
+  0x10ce80000 (plane 0 at +64); far 0x20ce80040, inside the shared cache (r-x). Every crash in A1 has the
+  low 32 bits of a surface address and high bits 2 or 3. `IOSurfaceClientGetBaseAddressOfPlane` (base at
+  client+0x68 + u32 offset at client+0xdc+0x80*plane) matches our lookup layout, so the bits go wrong after it.
+- **Surface memory, first boot after a flash:** Z7 and T1 both went from ~36 MB to 800+ MB of surfaces within a
+  minute and sat at the 1 GB cap (`sweetsurf_mb=1024`, ~1100 free pages). Then WebKit.GPU (Safari) and SpringBoard
+  creates were refused with 0xe00002bd: black pages and widgets. The second boot on the same flash (C1) stayed at
+  ~300 MB. 1044 logs the top owners every 60 s and on refusal (CI 47004474867).
