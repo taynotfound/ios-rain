@@ -10,7 +10,7 @@ widgets. Each surface now remembers its creating process; the top ten
 owners are logged every 60 s and when a create is refused.
 ---
 diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
-index dc6b274..bb711b1 100644
+index dc6b274..d462cb8 100644
 --- a/iokit/Kernel/arm/SweetSurface.cpp
 +++ b/iokit/Kernel/arm/SweetSurface.cpp
 @@ -45,6 +45,7 @@
@@ -21,15 +21,16 @@ index dc6b274..bb711b1 100644
  
  /* topaz GPU (TopazAdreno.cpp): the GPU pool below 4 GiB */
  extern "C" uint64_t topaz_gpu_pool_alloc(uint64_t size, void **va);
-@@ -109,6 +110,7 @@ enum {
+@@ -109,6 +110,8 @@ enum {
  static IOLock       *sweet_surface_lock;
  static SweetSurface *sweet_surface_table[SWEET_SURFACE_MAX_ID];
  static uint32_t      sweet_surface_users[SWEET_SURFACE_MAX_ID];
 +static char          rain_surface_owner[SWEET_SURFACE_MAX_ID][16];      /* rain-1044: creating process */
++static void          rain_surface_owners(const char *why);
  static uint32_t      sweet_surface_next_id = 1;
  static uint32_t      sweet_surface_creates_logged;
  static uint64_t      sweet_surface_wired;       /* bytes of buffer surfaces */
-@@ -357,6 +359,7 @@ sweet_surface_insert_locked(SweetSurface *s)
+@@ -357,6 +360,7 @@ sweet_surface_insert_locked(SweetSurface *s)
  		if (sweet_surface_table[id] == NULL) {
  			s->id = id;
  			s->retain();
@@ -37,7 +38,7 @@ index dc6b274..bb711b1 100644
  			sweet_surface_table[id] = s;
  			sweet_surface_users[id] = 1;
  			*(uint64_t *)s->state->getBytesNoCopy() = id;   /* registry id */
-@@ -1201,6 +1204,15 @@ IOSurfaceRootUserClient::create(IOExternalMethodArguments *args)
+@@ -1201,6 +1205,15 @@ IOSurfaceRootUserClient::create(IOExternalMethodArguments *args)
  			    s->planes[i].size);
  		}
  	}
@@ -53,7 +54,7 @@ index dc6b274..bb711b1 100644
  	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64 || rain_surflog_match()) {
  		char name[32];
  		proc_selfname(name, sizeof(name));
-@@ -1802,10 +1814,66 @@ IOSurfaceRootUserClient::getTargetAndTrapForIndex(IOService **targetP, UInt32 in
+@@ -1802,10 +1815,66 @@ IOSurfaceRootUserClient::getTargetAndTrapForIndex(IOService **targetP, UInt32 in
  }
  #endif /* SWEET */
  
