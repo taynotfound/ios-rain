@@ -3,136 +3,442 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ios-rain progress</title>
-<meta name="description" content="Progress of iOS 16 on the Xiaomi Redmi 10C.">
+<title>ios-rain · iOS 16 on the Redmi 10C</title>
+<meta name="description" content="iOS 16 on the Xiaomi Redmi 10C: README and porting log.">
 <meta property="og:image" content="img/hero.jpg">
+<meta name="theme-color" content="#0d1214">
 <style>
-body { margin: 0 auto; max-width: 680px; padding: 32px 16px; background: #0d1214; color: #e6ecee; font: 16px/1.6 system-ui, sans-serif; }
-a { color: #8ec5e6; }
-h1 { margin: 0; font-size: 30px; }
-h2 { margin: 44px 0 10px; font-size: 20px; }
-h3 { margin: 0 0 4px; font-size: 17px; }
-p { color: #a3b3b9; margin: 4px 0; }
-.hero { width: 100%; max-width: 320px; border-radius: 12px; margin: 20px 0 4px; }
-ul { list-style: none; padding: 0; margin: 0; }
-.status li { padding: 6px 0; border-bottom: 1px solid #1f2b30; }
-.status span { display: inline-block; width: 1.7em; }
-.m { padding: 18px 0; border-bottom: 1px solid #1f2b30; }
-time { color: #7fd4b6; font-family: ui-monospace, monospace; font-size: 14px; }
-.pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.pics img { width: calc(33.33% - 6px); aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
-.post { color: #ff7a4d; }
-footer { margin-top: 40px; font-size: 14px; color: #a3b3b9; }
+:root {
+  --bg: #0d1214; --panel: #121a1d; --line: #1f2b30; --text: #e6ecee; --muted: #a3b3b9;
+  --link: #8ec5e6; --accent: #7fd4b6; --warn: #f2c66d; --bad: #ff7a6b; --code: #172226;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header.top { position: sticky; top: 0; z-index: 10; background: rgba(13,18,20,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1180px; margin: 0 auto; padding: 0 20px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.brand { font-weight: 700; font-size: 18px; color: var(--text); white-space: nowrap; }
+.brand span { color: var(--accent); }
+nav.tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+nav.tabs a { padding: 6px 12px; border-radius: 8px; color: var(--muted); white-space: nowrap; font-size: 15px; }
+nav.tabs a:hover { background: var(--panel); text-decoration: none; color: var(--text); }
+nav.tabs a.on { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.bar .gh { font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+.layout.wide { grid-template-columns: minmax(0, 1fr); }
+.layout.wide aside.toc { display: none; }
+.pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #2a1d10; color: var(--warn); border: 1px solid #4a3418; margin-left: 6px; vertical-align: middle; }
+
+.layout { max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; }
+aside.toc { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 88px); overflow-y: auto; font-size: 14px; padding-right: 6px; }
+aside.toc .t { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 8px 0; }
+aside.toc ol { list-style: none; margin: 0; padding: 0; }
+aside.toc li a { display: block; padding: 4px 10px; color: var(--muted); border-left: 2px solid var(--line); line-height: 1.35; }
+aside.toc li.l3 a { padding-left: 22px; font-size: 13px; }
+aside.toc li a:hover { color: var(--text); text-decoration: none; }
+aside.toc li a.on { color: var(--accent); border-left-color: var(--accent); }
+
+article.doc { min-width: 0; }
+.meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.doc h1 { font-size: 28px; margin: 4px 0 14px; line-height: 1.25; }
+.doc h2 { font-size: 22px; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); line-height: 1.3; }
+.doc h3 { font-size: 18px; margin: 30px 0 8px; }
+.doc h4 { font-size: 16px; margin: 22px 0 6px; }
+.doc h2 .anchor, .doc h3 .anchor { opacity: 0; margin-left: 8px; color: var(--muted); font-weight: 400; }
+.doc h2:hover .anchor, .doc h3:hover .anchor { opacity: 1; }
+.doc p, .doc li { color: #cdd7da; }
+.doc strong { color: var(--text); }
+.doc ul, .doc ol { padding-left: 22px; }
+.doc li { margin: 4px 0; }
+.doc blockquote { margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--warn); background: #1a1712; border-radius: 0 8px 8px 0; }
+.doc blockquote p { margin: 4px 0; color: #e8dcc2; }
+.doc code { font-family: var(--mono); font-size: .88em; background: var(--code); padding: 1px 5px; border-radius: 5px; color: #d6e6ea; }
+.doc pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+.doc pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+.doc img { max-width: 100%; border-radius: 8px; }
+.tw { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; }
+.doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.doc th, .doc td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.doc th { background: var(--panel); color: var(--text); font-weight: 600; white-space: nowrap; }
+.doc tr:last-child td { border-bottom: 0; }
+.doc tbody tr:hover { background: #10181b; }
+.doc td:first-child { font-weight: 600; color: var(--text); white-space: nowrap; }
+.doc td.ok { box-shadow: inset 3px 0 0 var(--accent); }
+.doc td.wip { box-shadow: inset 3px 0 0 var(--warn); }
+.doc td.bad { box-shadow: inset 3px 0 0 var(--bad); }
+.doc td.idle { box-shadow: inset 3px 0 0 #3a4a50; }
+.tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin-right: 6px; vertical-align: 1px; }
+.tag.ok { background: #12302a; color: var(--accent); }
+.tag.wip { background: #33280f; color: var(--warn); }
+.tag.bad { background: #3a1a17; color: var(--bad); }
+
+.loading, .err { color: var(--muted); padding: 40px 0; }
+.err { color: var(--bad); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; }
+.gallery figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+#lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; }
+#lightbox.on { display: flex; }
+#lightbox img { max-width: 94vw; max-height: 94vh; border-radius: 10px; }
+
+footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+#totop { position: fixed; right: 18px; bottom: 18px; width: 40px; height: 40px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 18px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#totop.on { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 880px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  aside.toc { position: static; max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 20px; }
+  aside.toc.closed ol { display: none; }
+  aside.toc .t { cursor: pointer; margin: 0; }
+  aside.toc .t::after { content: " ▾"; }
+      .bar .gh { display: none; }
+}
+/* Home */
+.home h2 { border: 0; margin: 56px 0 6px; font-size: 24px; }
+.home .sub { color: var(--muted); margin: 0 0 18px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; align-items: center; padding: 28px 0 8px; }
+.hero h1 { font-size: 46px; line-height: 1.08; margin: 0 0 14px; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, #7fd4b6, #8ec5e6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .lede { font-size: 18px; color: #cdd7da; max-width: 620px; margin: 0 0 18px; }
+.hero .phone { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 30px 80px -20px rgba(127,212,182,.25); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.chip { font-size: 13px; padding: 4px 11px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.chip b { color: var(--text); font-weight: 600; }
+.chip.warn { background: #2a1d10; border-color: #4a3418; color: var(--warn); }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { padding: 9px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: 15px; }
+.btn:hover { text-decoration: none; border-color: #2e4046; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #08231b; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 34px 0 10px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.stat .n { font-size: 32px; font-weight: 700; line-height: 1.1; }
+.stat .l { font-size: 13px; color: var(--muted); }
+.stat.ok .n { color: var(--accent); } .stat.bad .n { color: var(--bad); } .stat.idle .n { color: var(--muted); } .stat.wip .n { color: var(--warn); }
+.meter { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--line); gap: 2px; }
+.meter i { display: block; } .meter .ok { background: var(--accent); } .meter .bad { background: var(--bad); } .meter .idle { background: #3a4a50; } .meter .wip { background: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+details.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; border-top: 3px solid var(--line); }
+details.card.ok { border-top-color: var(--accent); } details.card.bad { border-top-color: var(--bad); } details.card.idle { border-top-color: #3a4a50; } details.card.wip { border-top-color: var(--warn); }
+details.card summary { list-style: none; cursor: pointer; }
+details.card summary::-webkit-details-marker { display: none; }
+.card .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .area { font-weight: 700; color: var(--text); }
+.card .s { font-size: 14px; color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
+.card .more { font-size: 12px; color: var(--link); margin-top: 8px; }
+details.card[open] .more::after { content: " ▴"; } details.card:not([open]) .more::after { content: " ▾"; }
+details.card[open] { grid-column: span 2; }
+.card .full { font-size: 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.card .full p { margin: 0; }
+.tag.idle { background: #1d272b; color: var(--muted); }
+.next { background: linear-gradient(135deg, #12241f, #121a1d 60%); border: 1px solid #1e3a32; border-radius: 16px; padding: 20px 22px; }
+.next .k { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+.next p { font-size: 17px; margin: 6px 0 0; color: var(--text); }
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); margin-left: 6px; }
+.timeline li { position: relative; padding: 0 0 26px 24px; margin: 0; }
+.timeline li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.timeline li:first-child::before { background: var(--accent); box-shadow: 0 0 0 4px rgba(127,212,182,.18); }
+.timeline time { color: var(--accent); font-family: var(--mono); font-size: 13px; }
+.timeline h3 { margin: 2px 0 4px; font-size: 17px; }
+.timeline h3 a { color: var(--text); }
+.timeline p { margin: 0; font-size: 15px; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.box ul { margin: 0; padding-left: 18px; } .box li { font-size: 14.5px; }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.strip img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+@media (max-width: 880px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; } .hero .phone { order: -1; }
+  .hero h1 { font-size: 34px; } .stats { grid-template-columns: repeat(2, 1fr); }
+  .two { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(3, 1fr); }
+  details.card[open] { grid-column: auto; }
+}
 </style>
 </head>
 <body>
 
-<h1>ios-rain</h1>
-<p>iOS 16 on a Xiaomi Redmi 10C. Experimental. Updated 2026-11-28.</p>
-<p><a href="https://github.com/taynotfound/ios-rain">GitHub</a> · <a href="https://www.reddit.com/r/hackios/s/yQx63WDkth">Reddit post 1</a> · <a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg">Reddit post 2</a></p>
-<img class="hero" src="img/hero.jpg" alt="The Redmi 10C showing the iOS 16 home screen">
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#home">ios-<span>rain</span></a>
+    <nav class="tabs">
+      <a href="#home" data-tab="home">Home</a>
+      <a href="#readme" data-tab="readme">README</a>
+      <a href="#porting" data-tab="porting">Porting log</a>
+      <a href="#photos" data-tab="photos">Photos</a>
+    </nav>
+    <a class="gh" href="https://github.com/taynotfound/ios-rain">GitHub ↗</a>
+  </div>
+</header>
 
-<h2>Status</h2>
-<ul class="status">
-  <li><span>✅</span>Boots without a PC</li>
-  <li><span>✅</span>All 4 CPU cores and RAM</li>
-  <li><span>✅</span>Touch and buttons</li>
-  <li><span>✅</span>GPU and Metal</li>
-  <li><span>✅</span>Wi-Fi</li>
-  <li><span>✅</span>Sound</li>
-  <li><span>✅</span>Clock</li>
-  <li><span>✅</span>Power off</li>
-  <li><span>✅</span>Live kernel log over USB</li>
-  <li><span>✅</span>Battery percentage</li>
-  <li><span>✅</span>Wallpaper is kept after a reboot</li>
-  <li><span>🔧</span>Black lines on screen under load</li>
-  <li><span>🔧</span>Safari: complex pages stay blank (fix built)</li>
-  <li><span>🔧</span>Video playback / YouTube (fix built)</li>
-  <li><span>❌</span>Notification prompts repeat</li>
-  <li><span>❌</span>Bluetooth</li>
-  <li><span>❌</span>Photos and Files</li>
-</ul>
 
-<h2>Milestones</h2>
-<ul>
-  <li class="m">
-    <time>2026-11-28</time>
-    <h3>Video crash found, more memory for the GPU</h3>
-    <p>YouTube crashed because the system media service expected display settings in a different format. Fix built (patch 1040), not tested yet. Safari no longer restarts the home screen: the GPU gets 832 MB instead of 448 MB. A fix for blank web pages is built. The black lines are still there: waiting for every frame removes them but makes iOS slow.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-27</time>
-    <h3>Black lines: cause found</h3>
-    <p>Frames reached the screen while the GPU was still drawing into them.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-27</time>
-    <h3>GPU stability fixes</h3>
-    <p>Fixes taken from the Redmi Note 11 port. Apps open faster.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-16</time>
-    <h3 class="post">Reddit: Internet, Sound and Metal</h3>
-    <p><a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg">[UPDATE] I finally got Internet, Sound and Metal to run on the Redmi 10C</a></p>
-  </li>
-  <li class="m">
-    <time>2026-11-15</time>
-    <h3>Power off works</h3>
-    <p>A long press on the power key shuts the phone down cleanly.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-14</time>
-    <h3>Wi-Fi, sound, Metal and the clock</h3>
-    <p>iOS gets online, plays sound through the speaker, runs Metal and has the right time. The interface runs at 36 to 49 fps.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-12</time>
-    <h3 class="post">Reddit: first post</h3>
-    <p><a href="https://www.reddit.com/r/hackios/s/yQx63WDkth">iOS 16 x Redmi 10C</a>: GPU, 4 CPU cores, all the RAM, boot without a PC, touch.</p>
-  </li>
-  <li class="m">
-    <time>2026-11-11</time>
-    <h3>Touch, GPU, and no more PC</h3>
-    <p>Touch works, the Adreno GPU draws the interface, iOS boots from the phone itself, and the kernel log streams over USB.</p>
-    <div class="pics">
-      <img src="img/07-touch.jpg" alt="Testing touch" loading="lazy">
-      <img src="img/08-gpu-panic.jpg" alt="A kernel panic on the way to the GPU" loading="lazy">
-      <img src="img/09-home.jpg" alt="Home screen drawn by the GPU" loading="lazy">
-      <img src="img/10-home-desk.jpg" alt="The phone on the desk with the home screen" loading="lazy">
-      <img src="img/11-home-angle.jpg" alt="Home screen at an angle" loading="lazy">
+<div class="layout" id="layout">
+  <aside class="toc closed" id="toc"><div class="t">On this page</div><ol></ol></aside>
+  <article class="doc" id="doc"><p class="loading">Loading…</p></article>
+</div>
+
+<footer>Built on MakrSas/ios-topaz, dipa-studio/ios-sweet, HackiOS and duceboy/iosv2. iOS is Apple's and is not distributed here. · by <a href="https://taymaerz.de">tay.märz</a></footer>
+
+<div id="lightbox"><img alt=""></div>
+<button id="totop" title="Back to top">↑</button>
+
+<script src="vendor/marked.min.js"></script>
+<script>
+// Everything on this page is built from README.md and PORTING-rain.md when it loads, so it is always
+// as current as those two files. The deploy workflow copies them next to this page; if a copy is
+// missing (local preview), the raw files on GitHub are used instead.
+const REPO = "taynotfound/ios-rain", BRANCH = "rain";
+const BLOB = `https://github.com/${REPO}/blob/${BRANCH}/`;
+const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
+const DOCS = { readme: "README.md", porting: "PORTING-rain.md" };
+const FILE_TO_TAB = Object.fromEntries(Object.entries(DOCS).map(([k, v]) => [v, k]));
+const PHOTOS = [
+  ["01-shim.jpg", "Boot shim output"], ["02-xnu.jpg", "XNU console"],
+  ["03-apple-logo.jpg", "Apple logo"], ["04-lock-screen.jpg", "First lock screen"],
+  ["05-lock-fit.jpg", "Lock screen fitted to the panel"], ["06-touch-id.jpg", "Touch chip reading its ID"],
+  ["07-touch.jpg", "Testing touch"], ["08-gpu-panic.jpg", "A kernel panic on the way to the GPU"],
+  ["09-home.jpg", "Home screen drawn by the GPU"], ["10-home-desk.jpg", "The phone on the desk"],
+  ["11-home-angle.jpg", "Home screen at an angle"],
+];
+const LABEL = { ok: "Works", wip: "In progress", bad: "Broken", idle: "Not started" };
+
+const $ = s => document.querySelector(s);
+const docEl = $("#doc"), tocEl = $("#toc"), layoutEl = $("#layout");
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const parsed = {};
+let current = null, spy = null;
+
+async function fetchDoc(file) {
+  for (const url of [file + "?v=" + Date.now(), RAW + file]) {
+    try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await r.text(); } catch (e) {}
+  }
+  throw new Error("Could not load " + file);
+}
+
+function slug(s, used) {
+  let b = s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "section", x = b, i = 1;
+  while (used.has(x)) x = b + "-" + i++;
+  used.add(x); return x;
+}
+
+function fixLink(a, tab) {
+  const h = a.getAttribute("href");
+  if (!h) return;
+  if (h.startsWith("#")) return a.setAttribute("href", `#${tab}/${h.slice(1)}`);
+  if (/^(https?:|mailto:)/.test(h)) { a.target = "_blank"; a.rel = "noopener"; return; }
+  const [path, frag] = h.replace(/^\.\//, "").split("#");
+  if (FILE_TO_TAB[path]) a.setAttribute("href", `#${FILE_TO_TAB[path]}${frag ? "/" + frag : ""}`);
+  else { a.href = BLOB + path + (frag ? "#" + frag : ""); a.target = "_blank"; a.rel = "noopener"; }
+}
+
+// State of a README table cell, from the words it starts with.
+function stateOf(text) {
+  const t = text.trim();
+  if (/^not started/i.test(t)) return "idle";
+  if (/^(not fixed|not working|crashes|broken|fails)/i.test(t)) return "bad";
+  if (/^(partial|in progress|untested)/i.test(t)) return "wip";
+  return "ok";
+}
+
+// Markdown -> element with stable heading ids, fixed links and wrapped tables. Cached per tab.
+async function getDoc(tab) {
+  if (parsed[tab]) return parsed[tab];
+  const md = await fetchDoc(DOCS[tab]);
+  const el = document.createElement("div");
+  el.innerHTML = marked.parse(md, { gfm: true });
+  const used = new Set();
+  el.querySelectorAll("h1,h2,h3").forEach(h => { h.id = slug(h.textContent, used); });
+  el.querySelectorAll("a[href]").forEach(a => fixLink(a, tab));
+  el.querySelectorAll("img[src]").forEach(i => { const s = i.getAttribute("src"); if (!/^(https?:|data:)/.test(s)) i.src = RAW + s.replace(/^\.\//, ""); });
+  el.querySelectorAll("table").forEach(t => {
+    const w = document.createElement("div"); w.className = "tw"; t.replaceWith(w); w.appendChild(t);
+    if (/^state$/i.test(t.querySelector("th:nth-child(2)")?.textContent.trim() || ""))
+      t.querySelectorAll("tbody td:nth-child(2)").forEach(td => td.classList.add(stateOf(td.textContent)));
+  });
+  return (parsed[tab] = { md, el });
+}
+
+// Sections of a parsed doc: [{h, nodes}] split at a heading level.
+function sections(el, tag) {
+  const out = []; let cur = null;
+  for (const n of el.children) {
+    if (n.tagName === tag) out.push(cur = { h: n, nodes: [] });
+    else if (cur) { if (/^H[1-2]$/.test(n.tagName) && n.tagName < tag) cur = null; else cur.nodes.push(n); }
+  }
+  return out;
+}
+const findSection = (el, tag, re) => sections(el, tag).find(s => re.test(s.h.textContent));
+const firstSentence = (t, max = 150) => {
+  t = t.replace(/\s+/g, " ").trim().replace(/^\([^)]*\)\s*[:.,]?\s*/, "").replace(/^(with|and)\s+/i, m => m).replace(/^[:,.\s]+/, "");
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  const m = t.match(/^.{20,}?[.;](\s|$)/); t = m ? m[0].trim().replace(/[;.]$/, "") : t;
+  return t.length > max ? t.slice(0, max).replace(/\s\S*$/, "") + "…" : t;
+};
+
+/* ---------- Home ---------- */
+async function renderHome() {
+  layoutEl.classList.add("wide");
+  docEl.innerHTML = `<p class="loading">Loading…</p>`;
+  const [readme, porting] = await Promise.all([getDoc("readme"), getDoc("porting")]);
+  const R = readme.el, P = porting.el;
+
+  const title = R.querySelector("h1")?.textContent.replace(/\(`?rain`?\)|\(rain\)/, "").trim() || "iOS 16 on the Redmi 10C";
+  const lede = R.querySelector("h1 + p strong")?.textContent || "";
+  const asOf = (readme.md.match(/As of \*\*([^*]+)\*\*/) || [])[1];
+  const warn = R.querySelector("blockquote")?.textContent.replace(/\s+/g, " ").trim();
+
+  // Status table
+  const stateSec = findSection(R, "H2", /^state/i);
+  const rows = stateSec ? [...stateSec.nodes.find(n => n.classList?.contains("tw"))?.querySelectorAll("tbody tr") || []] : [];
+  const items = rows.map(tr => {
+    const [a, b] = tr.children, st = stateOf(b.textContent);
+    const word = (b.textContent.trim().match(/^(works|not fixed|not working|crashes|broken|not started)/i) || [])[0];
+    const rest = b.textContent.trim().replace(/^(works|not fixed|not working|crashes|broken|not started)[\s.:,]*/i, "");
+    return { area: a.textContent.trim(), st, word: word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : LABEL[st], summary: firstSentence(rest || b.textContent), html: b.innerHTML };
+  });
+  const order = { bad: 0, wip: 1, ok: 2, idle: 3 };
+  const counts = { ok: 0, wip: 0, bad: 0, idle: 0 }; items.forEach(i => counts[i.st]++);
+  const total = items.length || 1;
+
+  const nextSec = findSection(R, "H3", /^next/i);
+  const nextText = nextSec?.nodes.filter(n => n.tagName === "P")[0];
+
+  // Porting log entries with a date in the heading, newest first
+  const log = sections(P, "H2").map((s, i) => ({ s, i, m: s.h.textContent.match(/^(\d{4}-\d{2}-\d{2}(?:\/\d{2})?)\s*:?\s*(.*)$/) }))
+    .filter(x => x.m).sort((a, b) => b.m[1].slice(0, 10).localeCompare(a.m[1].slice(0, 10)) || b.i - a.i);
+  const lastLog = log[0]?.m[1];
+
+  const diffSec = findSection(R, "H2", /differs/i);
+  const diffTable = diffSec?.nodes.find(n => n.classList?.contains("tw"));
+  const fromSec = findSection(R, "H2", /comes from/i);
+  const fromList = fromSec?.nodes.find(n => n.tagName === "UL");
+
+  docEl.innerHTML = `<div class="home">
+    <section class="hero">
+      <div>
+        <h1>${esc(title).replace(/(iOS \d+)/, "<em>$1</em>")}</h1>
+        <p class="lede">${esc(lede)}</p>
+        <div class="chips">
+          ${asOf ? `<span class="chip">README state as of <b>${esc(asOf)}</b></span>` : ""}
+          ${lastLog ? `<span class="chip">Latest log entry <b>${esc(lastLog)}</b></span>` : ""}
+          <span class="chip warn">Experimental · not a daily driver</span>
+        </div>
+        <div class="btns">
+          <a class="btn primary" href="#readme">Read the README</a>
+          <a class="btn" href="#porting">Porting log</a>
+          <a class="btn" href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+      <img class="phone" src="img/hero.jpg" alt="The Redmi 10C showing the iOS 16 home screen">
+    </section>
+
+    <div class="stats">
+      ${["ok", "wip", "bad", "idle"].map(k => `<div class="stat ${k}"><div class="n">${counts[k]}</div><div class="l">${LABEL[k]}</div></div>`).join("")}
     </div>
-  </li>
-  <li class="m">
-    <time>2026-11-08</time>
-    <h3>Apple logo and first lock screen</h3>
-    <p>iOS boots from the phone's storage, shows its lock screen, and is scaled to fit the panel. The touch chip answers for the first time.</p>
-    <div class="pics">
-      <img src="img/03-apple-logo.jpg" alt="Apple logo" loading="lazy">
-      <img src="img/04-lock-screen.jpg" alt="First lock screen" loading="lazy">
-      <img src="img/05-lock-fit.jpg" alt="Lock screen fitted to the panel" loading="lazy">
-      <img src="img/06-touch-id.jpg" alt="Touch chip reading its ID" loading="lazy">
+    <div class="meter" title="${items.length} areas">${["ok", "wip", "bad", "idle"].map(k => counts[k] ? `<i class="${k}" style="flex:${counts[k] / total}"></i>` : "").join("")}</div>
+
+    ${nextText ? `<h2>Up next</h2><div class="next"><div class="k">From the README</div><p>${nextText.innerHTML}</p></div>` : ""}
+
+    <h2>Status by area</h2>
+    <p class="sub">${items.length} areas from the state table in the README. Tap a card for the full note.</p>
+    <div class="grid">${items.sort((a, b) => order[a.st] - order[b.st]).map(i => `
+      <details class="card ${i.st}"><summary>
+        <div class="h"><span class="area">${esc(i.area)}</span><span class="tag ${i.st}">${esc(i.word)}</span></div>
+        <p class="s">${esc(i.summary)}</p><div class="more">Details</div></summary>
+        <div class="full doc"><p>${i.html}</p></div>
+      </details>`).join("")}</div>
+
+    ${log.length ? `<h2>Latest from the porting log</h2><p class="sub">The newest dated entries in PORTING-rain.md.</p>
+    <ol class="timeline">${log.slice(0, 5).map(({ s, m }) => {
+      const p = s.nodes.find(n => /^(P|UL)$/.test(n.tagName) && n.textContent.trim().length > 80 && !/:$/.test(n.textContent.trim())) || s.nodes.find(n => n.tagName === "P");
+      return `<li><time>${esc(m[1])}</time><h3><a href="#porting/${s.h.id}">${esc(m[2] || s.h.textContent)}</a></h3>
+        <p>${p ? esc(firstSentence(p.textContent, 260)) : ""}</p></li>`;
+    }).join("")}</ol>
+    <a class="btn" href="#porting">Full porting log →</a>` : ""}
+
+    ${diffTable ? `<h2>${esc(diffSec.h.textContent)}</h2><p class="sub">Same SoC as the upstream port; these parts are different.</p>${diffTable.outerHTML}` : ""}
+
+    <h2>Gallery</h2>
+    <div class="strip">${PHOTOS.slice(-6).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
+
+    <div class="two" style="margin-top:56px">
+      ${fromList ? `<div class="box"><h3 style="margin-top:0">Built on</h3>${fromList.outerHTML}</div>` : ""}
+      <div class="box"><h3 style="margin-top:0">Good to know</h3><ul>
+        ${warn ? `<li>${esc(warn)}</li>` : ""}
+        <li>Security is off, as upstream: permissive AMFI and sandbox, no data protection.</li>
+        <li>iOS is Apple's and is not distributed here.</li>
+        <li><a href="https://www.reddit.com/r/hackios/s/yQx63WDkth" target="_blank" rel="noopener">Reddit post 1</a> · <a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg" target="_blank" rel="noopener">Reddit post 2</a></li>
+      </ul></div>
     </div>
-  </li>
-  <li class="m">
-    <time>2026-11-07</time>
-    <h3>Apple's kernel boots</h3>
-    <p>Our boot shim starts, then XNU runs on the Snapdragon 680.</p>
-    <div class="pics">
-      <img src="img/01-shim.jpg" alt="Boot shim output" loading="lazy">
-      <img src="img/02-xnu.jpg" alt="XNU console" loading="lazy">
-    </div>
-  </li>
-  <li class="m">
-    <time>2026-10-22</time>
-    <h3>Project started</h3>
-    <p>Forked from <a href="https://github.com/MakrSas/ios-topaz">ios-topaz</a> (Redmi Note 12 4G).</p>
-  </li>
-</ul>
+  </div>`;
+  buildToc("home", []);
+}
 
-<h2>Credits</h2>
-<p>Built on MakrSas/ios-topaz, dipa-studio/ios-sweet, HakiOS and duceboy/iosv2. iOS is Apple's and is not distributed here.</p>
+/* ---------- Doc tabs ---------- */
+async function renderDoc(tab) {
+  layoutEl.classList.remove("wide");
+  docEl.innerHTML = `<p class="loading">Loading ${DOCS[tab]}…</p>`;
+  const { el } = await getDoc(tab);
+  docEl.innerHTML = `<p class="meta">Rendered live from <a href="${BLOB + DOCS[tab]}" target="_blank" rel="noopener">${DOCS[tab]}</a></p>` + el.innerHTML;
+  const toc = [];
+  docEl.querySelectorAll("h2,h3").forEach(h => {
+    toc.push([h.tagName === "H2" ? 2 : 3, h.id, h.textContent]);
+    const a = document.createElement("a"); a.className = "anchor"; a.href = `#${tab}/${h.id}`; a.textContent = "#"; h.appendChild(a);
+  });
+  buildToc(tab, toc);
+}
 
-<footer>by <a href="https://taymaerz.de">tay.märz</a></footer>
+function buildToc(tab, items) {
+  const ol = tocEl.querySelector("ol");
+  ol.innerHTML = items.map(([l, id, t]) => `<li class="l${l}"><a href="#${tab}/${id}" data-id="${id}">${esc(t)}</a></li>`).join("");
+  if (spy) spy.disconnect();
+  if (!items.length) return;
+  const links = Object.fromEntries([...ol.querySelectorAll("a")].map(a => [a.dataset.id, a]));
+  spy = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    Object.values(links).forEach(a => a.classList.remove("on"));
+    const a = links[e.target.id];
+    if (a) { a.classList.add("on"); if (matchMedia("(min-width: 881px)").matches) a.scrollIntoView({ block: "nearest" }); }
+  }), { rootMargin: "-70px 0px -70% 0px" });
+  docEl.querySelectorAll("h2[id],h3[id]").forEach(h => spy.observe(h));
+}
 
+function renderPhotos() {
+  layoutEl.classList.add("wide");
+  docEl.innerHTML = `<h1>Photos</h1><p>From the first shim output to the GPU-drawn home screen. Tap to enlarge.</p><div class="gallery">` +
+    PHOTOS.map(([f, c]) => `<figure><img src="img/${f}" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("") + `</div>`;
+  buildToc("photos", []);
+}
+
+async function route() {
+  const [tab0, anchor] = location.hash.slice(1).split("/");
+  const tab = (DOCS[tab0] || tab0 === "photos" || tab0 === "home") ? tab0 : "home";
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
+  if (tab !== current) {
+    current = tab;
+    try { await (tab === "home" ? renderHome() : tab === "photos" ? renderPhotos() : renderDoc(tab)); }
+    catch (e) { docEl.innerHTML = `<p class="err">${esc(e.message)}. <a href="https://github.com/${REPO}">Read it on GitHub</a>.</p>`; }
+    if (current !== tab) return;
+  }
+  const el = anchor && document.getElementById(decodeURIComponent(anchor));
+  if (el) el.scrollIntoView(); else if (!anchor) window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", route);
+route();
+
+tocEl.querySelector(".t").addEventListener("click", () => tocEl.classList.toggle("closed"));
+tocEl.addEventListener("click", e => { if (e.target.tagName === "A" && matchMedia("(max-width: 880px)").matches) tocEl.classList.add("closed"); });
+const lb = $("#lightbox");
+docEl.addEventListener("click", e => { if (e.target.matches(".gallery img")) { lb.querySelector("img").src = e.target.src; lb.classList.add("on"); } });
+lb.addEventListener("click", () => lb.classList.remove("on"));
+const toTop = $("#totop");
+addEventListener("scroll", () => toTop.classList.toggle("on", scrollY > 600), { passive: true });
+toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+</script>
 </body>
 </html>
