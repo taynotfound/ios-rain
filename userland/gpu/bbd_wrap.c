@@ -41,6 +41,15 @@ main(int argc, char *argv[])
 		}
 		fclose(f);
 	}
+	/* rain: boot-arg bbdfd=noubwc,sysmem,... sets FD_MESA_DEBUG for one boot (A/B tests without a reflash) */
+	char *fd = strstr(bootargs, "bbdfd=");
+	if (fd != NULL) {
+		fd += 6;
+		fd[strcspn(fd, " ")] = 0;
+		if (*fd != 0) {
+			setenv("FD_MESA_DEBUG", fd, 1);
+		}
+	}
 	argv[0] = (char *)REAL;
 	execv(REAL, argv);
 	return 127;
