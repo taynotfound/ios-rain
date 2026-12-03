@@ -5,7 +5,7 @@ For the full list of what works, see the [README](README.md); for what is missin
 
 ## Getting help
 
-**I'm happy to help.** Please ask in public, in my server or under the Reddit posts, so the answer helps
+**I'm happy to help.** Please ask in public, in [my Discord server](https://discord.gg/GeYbxZ5QfW) or under the Reddit posts, so the answer helps
 the next person too. Please **don't send Discord DMs**, and please don't chase me if I don't answer
 straight away: this is a hobby and I may just be busy.
 

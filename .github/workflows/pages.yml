@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [rain]
-    paths: ["site/**", "README.md", "PORTING-rain.md", "ROADMAP-rain.md", "FAQ-rain.md", ".github/workflows/pages.yml"]
+    paths: ["site/**", "README.md", "PORTING-rain.md", "ROADMAP-rain.md", "FAQ-rain.md", "docs/RESEARCH-bugs-rain.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Copy the README and porting log into the site (index.html renders them)
-        run: cp README.md PORTING-rain.md ROADMAP-rain.md FAQ-rain.md site/
+        run: cp README.md PORTING-rain.md ROADMAP-rain.md FAQ-rain.md site/ && mkdir -p site/docs && cp docs/RESEARCH-bugs-rain.md site/docs/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
