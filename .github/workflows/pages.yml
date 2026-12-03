@@ -1,10 +1,10 @@
-# The project site (site/) on GitHub Pages. It renders README.md and PORTING-rain.md,
+# The project site (site/) on GitHub Pages. It renders README.md, PORTING-rain.md and ROADMAP-rain.md,
 # so it redeploys whenever either changes.
 name: pages
 on:
   push:
     branches: [rain]
-    paths: ["site/**", "README.md", "PORTING-rain.md", ".github/workflows/pages.yml"]
+    paths: ["site/**", "README.md", "PORTING-rain.md", "ROADMAP-rain.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Copy the README and porting log into the site (index.html renders them)
-        run: cp README.md PORTING-rain.md site/
+        run: cp README.md PORTING-rain.md ROADMAP-rain.md site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

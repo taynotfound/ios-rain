@@ -64,6 +64,8 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 
 Test 1040 (video) and the Metal buffer copy (Safari); find the real cause of the black lines without the slow 1033 wait; the notification prompt loop; then Bluetooth and the final kernel in `boot_a`.
 
+Everything still missing, with an honest overall percentage: [ROADMAP-rain.md](ROADMAP-rain.md).
+
 Security is off, as upstream: permissive AMFI and sandbox, no data protection.
 
 ## How the Redmi 10C differs from the Redmi Note 12
@@ -131,5 +133,6 @@ Not in git: Apple's IPSW and root image, Xiaomi's firmware files (touch, GPU, am
 | `site/` | The project website (GitHub Pages, `.github/workflows/pages.yml`) |
 | `build-rain/` | Redmi 10C build and boot scripts, device trees, touch-probe working copies |
 | `PORTING-rain.md` | Redmi 10C porting log |
+| `ROADMAP-rain.md` | What is left to port, and the weighted progress score the website shows |
 | `docs/UPSTREAM-topaz.md`, `NOTES.md` | Upstream documentation (Redmi Note 12 4G, Redmi Note 10 Pro) |
 | `docs/UPSTREAM-topaz-RECOVERY.md` | Upstream's recovery runbook. **Redmi Note 12 only, do not run it on a Redmi 10C** |
