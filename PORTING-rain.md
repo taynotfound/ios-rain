@@ -297,4 +297,37 @@ was already wrong when shown, or the scaler is drawing them.
 - **Surface memory, first boot after a flash:** Z7 and T1 both went from ~36 MB to 800+ MB of surfaces within a
   minute and sat at the 1 GB cap (`sweetsurf_mb=1024`, ~1100 free pages). Then WebKit.GPU (Safari) and SpringBoard
   creates were refused with 0xe00002bd: black pages and widgets. The second boot on the same flash (C1) stayed at
-  ~300 MB. 1044 logs the top owners every 60 s and on refusal (CI 47004474867).
+  ~300 MB. 1044 logs the top owners every 60 s and on refusal (CI 47004474867 failed to compile; fixed build CI 47005472791).
+
+## 2026-12-03: O1 (1044, second boot on the T1 flash), poster respawn storm, hang
+
+Observations (log `build-rain/usblog-O1.txt`, not in git):
+- Surfaces stayed low on this second boot: 33–81 MB, 381 surfaces at the end. No refusals.
+- `CollectionsPoster` respawn storm: patch 1013 refuses its exec (`rain_noexec`), and PosterBoard starts it
+  again at once. 462 `CRASH CollectionsPoste[...] sig 9` in about 5 minutes. The kernel also logged
+  "Too many corpses being created", and ReportCrash ran without stopping.
+- The user reported the phone "usable", then "broke", then "fully unresponsive". The USB log stops at
+  01:55:07, in the middle of the poster/ReportCrash loop. The last FPS line said 51 fps. There is no panic,
+  no SpringBoard/backboardd crash and no memory pressure before it. The cause of the hang is not in the log.
+  Guess (unproven): the crash/corpse storm starved the system.
+
+Fix (commit ce041e0, not tested yet): `tools/sweet-root-tweaks.py` `posters()` moves every
+`CollectionsPoster.appex` and `AegirPoster.appex` under `/Applications` and `/System/Library` to
+`/rain-disabled-posters/`. With the bundles gone, PosterBoard cannot launch them. The function is idempotent
+and was dry-run on a fake root. To apply it:
+`sudo bash build-rain/apply-root-tweaks.sh`, then flash userdata from real fastboot (`fastboot getvar
+product` must say `rain`), then boot 1044. Check: no `exec CollectionsPoster` lines, no corpse warning,
+and whether the phone stays responsive. If the stale LaunchServices database still lists the extensions,
+PosterBoard may log errors, but it can no longer exec them.
+
+Video (H264SW high-bits bug): static trace, still open. Ruled out so far:
+- The kernel lock/lookup result puts the full 64-bit mapping address at out+0x00 (`sweet_surface_fill_result`).
+  `wrapDelta` is a page offset (<16 KB).
+- `IOSurfaceClientGetBaseAddressOfPlane` = u64 at client+0x68 + u32 at client+0xdc+0x80*plane. Nothing in
+  IOSurface.framework stores to client+0x68 directly.
+- CoreVideo `CVPixelBufferBacking::getBaseAddressOfPlane` calls `IOSurfaceGetBaseAddressOfPlane`.
+- H264SW (`0x1f0f3addc`) keeps `CVPixelBufferGetBaseAddressOfPlane` results as 64-bit values. The row decoder
+  `func_1f1024fd4` reads luma/chroma pointers from its frame struct at +0x20/+0x28 and adds zero-extended
+  offsets. The faulting store target was exactly mapping + 4 GB (+8 GB in C1).
+Next: a kernel log of each mediaserverd lookup/lock result (id, returned base, existing or not). Compare it
+with the fault address on the same boot. Also check whether a decode surface is used after its mapping is gone.
