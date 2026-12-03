@@ -19,6 +19,11 @@ Nothing here has been run on the phone. Each claim is marked:
 | Black pages/widgets on the first boot after a flash | surface cap (1 GB) reached, creates refused 0xe00002bd | `sweetsurf_mb` higher on first boot | known cause [repo] |
 | Notification "Allow" prompt loops | the answer is not stored, or not read back; AKS selectors 8 and 32 unanswered | read `VersionedSectionInfo.plist` off the image; SpringBoard os_log via `applog_name` | open |
 | Bluetooth | no driver yet; new facts for the plan in docs/CONNECTIVITY-rain.md | none on the phone yet | plan |
+| Video | decode crash (1045 pending); then frames must be shown: Metal refuses two-plane YCbCr, GL path uploads planes | 1045 with `metal=1` off, local H.264 file | medium |
+| Safari | Metal alignment answers not overridden (AdrenoMetal 74/77); why WebContent ends | print alignments in `metal_drv_test`; Safari os_log `reason=` | open |
+| Wallpaper crashes | poster respawn storm (ce041e0); PosterBoard's Metal preview builder crashes without Metal (lavender fix); LaunchServices rebuild | flash ce041e0 | medium |
+| Performance | no DDR bandwidth vote; true CPU MHz unmeasured | PC: GPU bus table in rain.dts; one MHz log line | open |
+| Newer iOS | 16.7.16 is the last arm64 release; 17+ is arm64e | none: decision | known |
 
 ## 1. Lines, garbled blocks, black bars in the picture
 
@@ -252,6 +257,160 @@ Never forward an 0xFCxx command from iOS to this chip unfiltered.
 | WPA3-only networks refused | z3sios | capability bit not found | our Wi-Fi is WPA2-PSK only [repo] |
 | Wi-Fi bars empty | ours (Z7) | | 1023 link-quality event did not fill them [repo] |
 
+## 5. Video playback
+
+What we know [repo]: with 1040, mediaserverd no longer throws an NSException. It dies with SIGSEGV in
+`H264SW.videocodec` instead (a plane copy written 4 or 8 GB past the right address). 1045 writes the
+plane stride where `IOSurfaceClientGetBytesPerRowOfPlane` reads it (+0x10, not +0x08), the same fix
+ios-sweet made for the same crash. It is not built into a flash yet.
+
+New:
+- **After decoding, the frame still has to be shown** [repo, read this session]. CoreAnimation in
+  backboardd draws video layers from **two-plane YCbCr surfaces** (`420v`/`420f`, Metal pixel format
+  500 `MTLPixelFormatYCBCR8_420_2P`).
+  - **Metal compositor (`metal=1`):** `userland/metal/redwooddrawable.m` refuses these whole ("YCbCr in
+    TWO PLANES, and this import serves one"). The window server asked 862 times in one boot. With Metal on,
+    **video will stay black even once decoding works**. Missing, per that file: per-plane offset and row
+    length from the kernel (`RedwoodGPU.cpp`), a biplanar texture format and a YCbCr-to-RGB conversion.
+  - **GL path (`eagl.c`):** planar surfaces are uploaded plane by plane (luma as an 8-bit texture, chroma
+    as a 16-bit two-channel texture), and CoreAnimation does the colour conversion in its shader.
+  - So test video **with `metal=1` off** first.
+- AdrenoMetal (UniXNU, Metal on Turnip for Adreno 7xx) [web] solved the same refusal with a
+  "compute-based two-plane YCbCr IOSurface conversion with seed-tracked refresh". It converts each
+  frame to RGB with a compute pass when the surface's seed changes. That is the model if Metal is to show
+  video.
+- Link to section 1a [guess]: the luma plane is an **8-bit (R8) texture**, exactly what 8bpp UBWC
+  garbles on the A610. Expect green or garbled video on the GL path until `has_8bpp_ubwc=0`.
+- Hardware decoding: the iPhone X decodes with AppleAVD, which we do not have, so VideoToolbox uses the
+  software codecs (`H264SW`, and `AV1SW` exists). This is CPU-bound: 4 Cortex-A73 cores at best, so
+  expect 480p–720p H.264 at most to play smoothly [guess]. The YouTube app may also prefer VP9 or AV1
+  in its own decoder.
+
+Test order: (1) 1045 flash, `metal=1` off, a local H.264 file (Photos or Files) before YouTube;
+(2) the same with `bbdfdf=has_8bpp_ubwc=0`; (3) YouTube at 360p/480p.
+
+## 6. Safari breaking (black/white pages, WebContent restarts)
+
+What we know [repo]:
+- Userland `0fac4ba` fixed Metal buffers at unaligned offsets (blank pages).
+- C1: WebContent restarted about 10 times in a minute, with no CRASH line. O1: one start, no crash.
+- First boot after a flash: surfaces hit the 1 GB cap, creates refused 0xe00002bd, black pages.
+
+New leads:
+- **Metal alignment answers** [web][repo]. AdrenoMetal PRs 74 and 77 (merged 27 Nov and 1 Dec 2026):
+  - `iosurfaceTextureAlignmentBytes` and `iosurfaceReadOnlyTextureAlignmentBytes` must answer **16**.
+    Core Image's `CIMetalTextureCreateFromPaddedIOSurface` returns nil when a surface's row pitch is not a
+    multiple of it. IOSurface/CGBitmapContext rows are 16 or 32-byte aligned (e.g. 72×52 at 288 bytes a
+    row). Effect there: SF Symbol icons missing.
+  - The linear alignment methods (`minimumLinearTextureAlignmentForPixelFormat:`,
+    `linearTextureAlignmentBytes`, `deviceLinearTextureAlignmentBytes`,
+    `deviceLinearReadOnlyTextureAlignmentBytes`) must answer something in [16, 64] on iOS. Their raw
+    Adreno 830 value (256–512 B) left backboardd with **0 commits**, and the fix also made Safari's
+    rotation work.
+  - **Our `RedwoodMetalDevice` overrides none of these** (only `minimumTextureBufferAlignmentForPixelFormat:` → 16).
+    So it answers whatever `_MTLDevice`'s defaults give, unknown. Check: print them from `metal_drv_test`.
+    If they are 0 or > 64, answer 16 for IOSurface and 64 for linear (A6xx linear pitch alignment is 64 B
+    in freedreno's layout code [guess: check fdl6]).
+- **Why WebContent dies without a crash line** [guess]: WebKit's UI process (Safari) ends a web
+  process itself when it becomes unresponsive or exceeds its memory or CPU limits. A slow GPU path can
+  make a page "unresponsive". A jetsam or sig 9 kill would show a CRASH line; an exit asked for by the
+  UI process would not. Safari logs the reason with `processDidTerminateOrFailedToLaunch`, which
+  includes `reason=` (Crash, ExceededMemoryLimit, ExceededCPULimit, Unresponsive, …).
+  Get it with `applog_name=MobileSafari sweetnull=MobileSafari`.
+- Lavender (Redmi Note 7, iOS 16.7.16) and Scion have no Safari fixes to borrow.
+- ios-sweet issue 5 [web]: Safari's blank page there was **no network**, not rendering. Our Wi-Fi works,
+  but check the page loads at all (address bar progress) before reading a blank page as a GPU bug.
+
+## 7. Wallpaper (PosterBoard) crashes
+
+What we know [repo]: patch 1013 refused CollectionsPoster's exec, and PosterBoard restarted it
+462 times in ~5 minutes ("Too many corpses being created"). The phone then hung. ce041e0 moves
+CollectionsPoster and AegirPoster aside (not tested).
+
+New [web], from lavender-ios16 (Redmi Note 7, iOS 16.7.16, the same build as ours):
+- They saw the same pair, "AegirPoster and CollectionsPoster are terminated with extension check-in
+  timeout", and "the system gets very slow".
+- **PosterBoard itself crashes** in `-[PBFHomeScreenPreviewImageBuilder _imageForView:]`. It calls
+  `MTLCreateSystemDefaultDevice()` / `newCommandQueue` and puts a nil queue into an NSDictionary. Their fix
+  (`tools/posterboard-preview.m`): replace that method's IMP, only in PosterBoard and only when no Metal
+  queue exists, with a CPU render (`UIGraphicsImageRenderer` + `[layer renderInContext:]`). With it, the
+  wallpaper gallery opens and previews work.
+  - For us: without `metal=1` there is no Metal device, so PosterBoard should hit the same crash.
+  - We already have an injection library (`topaz_inject.c`) and a backboardd wrapper; PosterBoard would
+    need the same kind of wrapper or injection.
+- **LaunchServices:** after moving extensions they had to set aside the precompiled
+  `/System/Library/xpc/extensions.plist` catalogue and **rebuild the LaunchServices database once**.
+  Otherwise lsd keeps the old list. This answers the open question in ce041e0: expect PosterBoard to
+  still look for the moved extensions until the LS database is rebuilt [guess for our root].
+- The Apple developer forums report the same 20+ PosterBoard crash burst on the iOS 16 simulator
+  (Xcode 14 beta), in the code that decides whether to install CollectionsPoster as the default. A
+  fresh boot runs a "poster burst" that starts every poster extension once.
+
+Tests:
+1. Flash ce041e0 and check there is no respawn storm.
+2. If PosterBoard crashes, read the `CRASH PosterBoard` frames and look for `_imageForView:`.
+3. Port lavender's preview fallback into `topaz_inject.c`, scoped to PosterBoard.
+
+## 8. Performance
+
+What we know [repo]: 4 Gold cores (A73) at max perf state (0094), GPU at `gpu_mhz=600`, hwscale
+36–49 fps, median 27 fps in heavy apps (Z7 with `rain_swapwait=2`; fine with the default).
+
+Leads, by expected gain:
+1. **DDR / bus bandwidth vote** (not done; strongest guess). Android votes DDR bandwidth for the GPU and
+   display through the bus driver. Our kernel only turns on the clock branches (`gcc_bimc_gpu_axi`,
+   `gcc_gpu_snoc_dvm_gfx`) and never asks RPM for a DDR rate (no BIMC request in any patch). With no
+   vote from the apps CPU, RPM is free to keep DDR at the lowest level other masters need.
+   - A compositor that reads and writes ~11 MB per frame is bandwidth-bound.
+   - We have the tool already: `topaz_rpm_write(set, type, id, key, value)` (0145).
+   - Linux [src] sends the BIMC rate as RPM type `clk2` (`QCOM_SMD_RPM_MEM_CLK` 0x326b6c63), id 0,
+     key `KHz` (0x007a484b), and `bimc_gpu` is id 2 on some SoCs.
+   - PC check first: the GPU's bus table in `dtb/rain.dts` (`qcom,gpu-bus-table` / `qcom,bus-freq` /
+     `qcom,msm-bus,vectors-KBps`) for the values stock uses at each GPU level.
+   - Test: a boot-arg that sends one fixed BIMC vote (active set), then compare FPS lines. [guess for units]
+2. **Verify the real CPU clock.** Boot log 2: in the shim, the Gold loop ran ~3.8× *slower* than Silver
+   (open question). 0094 sets the max perf state later, but nothing measured the result. One kernel line
+   comparing the PMU cycle counter with CNTVCT over 100 ms per core shows the true MHz. Also watch it
+   over minutes: khaje's hardware limits (LMh) throttle under heat with no OS involved.
+3. **`delay()` blocks instead of spinning** [web]: lavender found that XNU blocks for every `delay()`
+   because its CPUs are registered with `powergate_latency 0`. Ours (0018) also leaves the
+   `ml_processor_info_t` fields at 0. Check `ml_delay_should_spin()` in our XNU tree; if it is the same,
+   short driver waits (touch, I2C, GPU) cost a context switch each.
+4. **GPU clock:** 600 MHz now; stock A610 levels go higher, but higher levels need the matching CX
+   voltage corner vote (RPM `rwcx` level). Read the GPU power levels from rain.dts before going above
+   600 [guess].
+5. **Mesa switches** that can cost or save time: `sysmem` vs GMEM. Measure both with `sweetfps=1` while testing 1c.
+6. Lavender's notes [web]: Reduce Transparency / Reduce Motion did not change idle CPU there (CPU
+   compositor). Here CoreAnimation runs on the GPU, so these settings may still help: worth one look.
+7. Silver cores: still unused (16K pages; see docs/UPSTREAM-topaz.md, all-8-cores experiment).
+
+## 9. Highest iOS version
+
+- **16.7.x is the ceiling without rewriting Apple's code.** iOS 16 is the last release for the
+  iPhone X (A11). Its system is plain `arm64`, which our ARMv8.0 Cortex-A73 runs. We already run
+  16.7.16 (20H392), the newest 16.x [repo]. iOS 17 and later support only A12 and newer: their
+  user space is **arm64e**, with pointer authentication (ARMv8.3) and newer instructions.
+- **Scion runs iOS 27 on ARMv8.0 anyway** [web] (Galaxy S9, Exynos M3 big cores, iOS 27.2.1 24B156
+  with the **iPhone 11** identity iPhone12,1 / N104AP, xnu-12377). The pages report a GL compositor
+  at 12–22 fps, a Metal (PanVK) compositor with 43–67 % of frames on time while swiping, "It can hang
+  hard", and the full image "built, not run together". What it takes:
+  - an offline rewrite of every PAC instruction in the dyld shared cache and every root binary
+    (`a64e-rewrite.py`), plus re-sealing libcorecrypto's FIPS hash
+  - kernel trap emulation for what is left (PACGA, FP16)
+  - an offline rewrite of ~390 k **LSE atomics** in the shared cache into thunks
+    (`lse-rewrite.py`), plus a kernel emulator for the rest: ~538 k sites in WebKit/JavaScriptCore keep
+    trapping, and daemons outside the cache are not covered
+  - pinning FP16/DotProd/RDM threads to the S9's A55 cores
+  - a newer XNU (12377), an Apple-silicon Mac, ~62 GB, Kernel Debug Kit 26.5
+- **Harder on rain than on the S9** [guess, from the CPU IDs]: the S9 has ARMv8.2 A55 cores, which
+  run LSE, FP16, DotProd and RDM natively, so Scion pins such threads there. Rain's Silver cores are
+  Kryo 260 Silver (A53 class, ARMv8.0) and Gold is A73 (ARMv8.0): **no core on this SoC has
+  LSE, FP16, DotProd or RDM**. Every such instruction would have to be rewritten or trap-emulated,
+  with WebKit the worst case. Plus 4 GB RAM, and our GPU stack would have to move to their newer
+  kernel.
+- Verdict: stay on 16.7.16. A later iOS is a separate project of months, with Scion's tools as the
+  starting point, and it would run slower than 16 on this hardware.
+
 ## Sources
 
 - ROCKNIX: https://github.com/ROCKNIX/distribution/pull/3689
@@ -270,3 +429,9 @@ Never forward an 0xFCxx command from iOS to this chip unfiltered.
 - Notifications store: https://github.com/callstack/agent-device/issues/4668, https://github.com/h2nology/quiesco/issues/113,
   https://newly.app/guides/push-notification-permission-prompt
 - Resolution: https://piunikaweb.com/2019/12/09/change-screen-resolution-older-a12-iphone-jailbreak-tweak/
+- lavender-ios16 (Redmi Note 7, iOS 16.7.16): https://github.com/drinksomewarmwater/lavender-ios16 (README, `tools/posterboard-preview.m`, `docs/HARDWARE.md`)
+- AdrenoMetal: https://github.com/UniXNU/AdrenoMetal (README, PRs 74, 75, 77, 80, 84)
+- Scion iOS 27: https://github.com/Scion-Project/scion-kernel (README, `docs/ios27/INSTALL-S9.md`, `EIGHT-CORES.md`), PRs 255, 256, 316
+- PosterBoard on the iOS 16 simulator: https://developer.apple.com/forums/thread/711121, https://developer.apple.com/forums/thread/711103
+- ios-sweet issue 5 (Safari blank = no network): https://github.com/albrans1bas-beep/ios-sweet/issues/5
+- Linux `drivers/clk/qcom/clk-smd-rpm.c`, `include/linux/soc/qcom/smd-rpm.h` (BIMC request format)

@@ -387,3 +387,24 @@ Updated test plan for the next flash (add to the list above, one boot each, afte
 5. `bbdfdf=has_8bpp_ubwc=0`: lines yes/no in keyboard, YouTube, Settings.
 6. If 5 does not help: `bbdfd=nolrz`, then `bbdfd=sysmem` (and compare line spacing with the GMEM bin height).
 7. Answer one notification prompt, shut down cleanly, read `VersionedSectionInfo.plist` from the image on the PC.
+
+## 2026-12-03: research pass 3 (video, Safari, wallpaper, performance, iOS version)
+
+Sections 5-9 of [docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md). Research only, no code changed.
+
+- **Video:** after 1045 fixes decoding, frames still have to be shown. With `metal=1`, `redwooddrawable.m`
+  refuses every two-plane YCbCr surface (862 asks in one boot), so video would stay black; test with `metal=1`
+  off. The luma plane is an R8 texture, so the 8bpp UBWC lead (pass 2) applies to video too.
+- **Safari:** `RedwoodMetalDevice` does not override `iosurfaceTextureAlignmentBytes` or the linear-alignment
+  methods; AdrenoMetal (PRs 74/77) found wrong answers there broke Core Image icons and backboardd (answers: 16;
+  linear clamped to 16-64). Next: print them from `metal_drv_test`. For WebContent restarts without a CRASH
+  line, get Safari's `processDidTerminateOrFailedToLaunch reason=` via `applog_name=MobileSafari`.
+- **Wallpaper:** lavender-ios16 (same iOS 16.7.16) saw the same poster pair time out, and PosterBoard crash in
+  `-[PBFHomeScreenPreviewImageBuilder _imageForView:]` without Metal; their CPU-render replacement is the model.
+  After moving extensions aside (ce041e0) the LaunchServices database probably has to be rebuilt once.
+- **Performance:** no patch asks RPM for a DDR (BIMC) rate; first read the GPU bus table in rain.dts, then try
+  one fixed vote with `topaz_rpm_write` (type `clk2`, id 0, key `KHz`). Also measure the real Gold MHz (cycle
+  counter vs timer); check whether `delay()` blocks (lavender: `powergate_latency 0`).
+- **iOS version:** 16.7.16 is the newest that runs as is (last iPhone X release; 17+ is arm64e). Scion runs
+  iOS 27 on ARMv8.0 by rewriting the shared cache (PAC, LSE) and emulating the rest, with A55 cores for FP16/LSE
+  work; rain has no core with LSE/FP16 at all. Recommendation: stay on 16.7.16.
