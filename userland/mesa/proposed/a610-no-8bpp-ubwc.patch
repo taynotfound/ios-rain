@@ -1,0 +1,64 @@
+freedreno: A610 without 8bpp UBWC (rain, proposed, untested)
+
+Inert while it sits in proposed/ (mk-mesa-mac.sh applies only mesa/*.patch).
+Move it to userland/mesa/ to build it in. Source: ROCKNIX/distribution PR 3689
+(merged 2026-11-22, SM6115 handhelds): "8bpp UBWC is off, as in the blob,
+which tiles R8 images without UBWC" / "8bpp UBWC garbled textures in GL".
+Mesa 25.0.7 gives the A610 has_8bpp_ubwc = True (from a6xx_base).
+Only FD610 changes; generated table checked: A605/A608/A612 identical.
+Same test without a rebuild (backboardd only): boot-arg
+bbdfdf=has_8bpp_ubwc=0 (FD_DEV_FEATURES, bbd_wrap.c).
+
+--- a/src/freedreno/common/freedreno_devices.py
++++ b/src/freedreno/common/freedreno_devices.py
+@@ -445,7 +445,6 @@
+ add_gpus([
+         GPUId(605), # TODO: Test it, based only on libwrapfake dumps
+         GPUId(608), # TODO: Test it, based only on libwrapfake dumps
+-        GPUId(610),
+         GPUId(612), # TODO: Test it, based only on libwrapfake dumps
+     ], A6xxGPUInfo(
+         CHIP.A6XX,
+@@ -453,6 +452,42 @@
+         num_ccu = 1,
+         tile_align_w = 32,
+         tile_align_h = 16,
++        num_vsc_pipes = 16,
++        cs_shared_mem_size = 16 * 1024,
++        wave_granularity = 1,
++        fibers_per_sp = 128 * 16,
++        highest_bank_bit = 13,
++        ubwc_swizzle = 0x7,
++        macrotile_mode = 0,
++        magic_regs = dict(
++            PC_POWER_CNTL = 0,
++            TPL1_DBG_ECO_CNTL = 0,
++            GRAS_DBG_ECO_CNTL = 0,
++            SP_CHICKEN_BITS = 0,
++            UCHE_CLIENT_PF = 0x00000004,
++            PC_MODE_CNTL = 0xf,
++            SP_DBG_ECO_CNTL = 0x0,
++            RB_DBG_ECO_CNTL = 0x04100000,
++            RB_DBG_ECO_CNTL_blit = 0x04100000,
++            HLSQ_DBG_ECO_CNTL = 0,
++            RB_UNKNOWN_8E01 = 0x00000001,
++            VPC_DBG_ECO_CNTL = 0x0,
++            UCHE_UNKNOWN_0E12 = 0x10000000,
++        ),
++    ))
++
++add_gpus([
++        GPUId(610),
++    ], A6xxGPUInfo(
++        CHIP.A6XX,
++        # rain: the stock blob tiles R8 without UBWC; 8bpp UBWC garbled GL
++        # textures on SM6115 (ROCKNIX distribution PR 3689). Everything else
++        # as the shared A605/A608/A612 entry (highest_bank_bit 13 matches
++        # what our kernel programs and reports).
++        [a6xx_base, a6xx_gen1_low, A6XXProps(has_8bpp_ubwc = False)],
++        num_ccu = 1,
++        tile_align_w = 32,
++        tile_align_h = 16,
+         num_vsc_pipes = 16,
+         cs_shared_mem_size = 16 * 1024,
+         wave_granularity = 1,

@@ -362,3 +362,28 @@ Test plan for the next flash (one boot each, same image):
 2. Same + `bbdfd=noubwc`: lines yes/no in a heavy app (keyboard, YouTube).
 3. Same + `bbdfd=sysmem`: lines yes/no.
 4. Same + `rain_scalealt=10` (needs 1042 in the build: it is) or `sweetfb_hwscale=0`: lines yes/no.
+
+## 2026-12-03: web research pass 2 (graphics, notifications, Bluetooth, other bugs)
+
+Full write-up with sources: [docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md). Nothing run on the phone.
+
+- **Lines / garbled blocks, new lead (source-checked):** Mesa 25.0.7 (our tarball) gives the A610
+  `has_8bpp_ubwc = True`; ROCKNIX (SM6115, PR 3689, merged 2026-11-22) turned it off because 8bpp UBWC garbled
+  GL textures and the stock blob never uses it. New boot-arg `bbdfdf=<FD_DEV_FEATURES>` in `bbd_wrap.c`
+  (backboardd only; parsing host-tested, not built in CI yet). Permanent fix ready but inert:
+  `userland/mesa/proposed/a610-no-8bpp-ubwc.patch` (move to `userland/mesa/` to build it; applies to 25.0.7,
+  generated table differs only in FD610 `has_8bpp_ubwc`).
+- Kernel GPU init (0901 `hw_init_regs`) compared with Linux master's A610 path: no difference found. UBWC bank bit 13 is
+  consistent between kernel and Mesa (Linux master now says 14 for sm6115; khaje not listed): not a likely cause.
+- **Notification loop:** permission lives in `/var/mobile/Library/BulletinBoard/VersionedSectionInfo.plist`
+  (not TCC). First check: is the answer in that file after a clean shutdown (mount the image on the PC). Then
+  SpringBoard os_log via `applog_name=SpringBoard sweetnull=SpringBoard`. AKS 8/32 still unnamed (recipe in the doc).
+- **Bluetooth additions:** 2400-baud power-off pulse (0xC0) before the 115200 power-on pulse; NVM tag 17 baud
+  byte is `data[1]` on WCN3950 (Linux bug fixed 2026); send 0xFC17/0x14 (disable SoC logging); QcaBluetooth
+  avoids Broadcom vendor commands by making bluetoothd build a "controller type 0"; Scion's post-pairing
+  watchdog abort (iAP `openpty`) and its fix.
+
+Updated test plan for the next flash (add to the list above, one boot each, after 1045's video check):
+5. `bbdfdf=has_8bpp_ubwc=0`: lines yes/no in keyboard, YouTube, Settings.
+6. If 5 does not help: `bbdfd=nolrz`, then `bbdfd=sysmem` (and compare line spacing with the GMEM bin height).
+7. Answer one notification prompt, shut down cleanly, read `VersionedSectionInfo.plist` from the image on the PC.

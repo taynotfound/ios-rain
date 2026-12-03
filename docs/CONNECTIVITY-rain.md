@@ -1,5 +1,9 @@
 # Wi-Fi and Bluetooth on rain: research and plan
 
+> 2026-12-03: corrections and additions (2400-baud power-off pulse before 0xFC, NVM baud byte is
+> `data[1]` on WCN3950, `0xFC17` disable logging, QcaBluetooth's "controller type 0" in bluetoothd,
+> Scion's iAP `openpty` hang after pairing) are in [RESEARCH-bugs-rain.md](RESEARCH-bugs-rain.md), section 3.
+
 Written 2026-11-12. Nothing here has been run on the phone yet. Each fact is marked:
 
 - **[repo]** read in this repo's patches or docs

@@ -43,11 +43,24 @@ main(int argc, char *argv[])
 	}
 	/* rain: boot-arg bbdfd=noubwc,sysmem,... sets FD_MESA_DEBUG for one boot (A/B tests without a reflash) */
 	char *fd = strstr(bootargs, "bbdfd=");
+	char *ff = strstr(bootargs, "bbdfdf=");     /* found before either value is cut out */
 	if (fd != NULL) {
 		fd += 6;
 		fd[strcspn(fd, " ")] = 0;
 		if (*fd != 0) {
 			setenv("FD_MESA_DEBUG", fd, 1);
+		}
+	}
+	/*
+	 * rain: boot-arg bbdfdf=<name>=<v>[:<name>=<v>...] sets FD_DEV_FEATURES, which overrides
+	 * Mesa's per-GPU table (freedreno_devices.py), e.g. bbdfdf=has_8bpp_ubwc=0
+	 * (docs/RESEARCH-bugs-rain.md). An unknown name makes Mesa exit: keep to listed props.
+	 */
+	if (ff != NULL) {
+		ff += 7;
+		ff[strcspn(ff, " ")] = 0;
+		if (*ff != 0) {
+			setenv("FD_DEV_FEATURES", ff, 1);
 		}
 	}
 	argv[0] = (char *)REAL;
