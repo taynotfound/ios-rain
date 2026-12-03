@@ -40,6 +40,12 @@ Pick an item from the [roadmap](ROADMAP-rain.md) or an open lead in the
 3. Sleep: CPU idle and panel off while locked.
 4. Bluetooth (WCN3950 over UART, iOS expects Broadcom).
 
+## You can't code or test
+
+You can still help: this project costs real money. AI tokens for the porting work, replacement parts for
+the phone, electricity for builds and test runs. [Support it on Ko-fi](https://ko-fi.com/taygotkofi).
+Telling others about it helps too.
+
 ## How to send work
 
 - **Pull request** against `rain` (or your device branch). Kernel changes go in as numbered patches in

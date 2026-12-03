@@ -270,6 +270,103 @@ footer .fl i { margin-right: 4px; }
   .grid.help { grid-template-columns: 1fr 1fr; gap: 10px; }
   .hcard { padding: 12px; } .hcard .ic { width: 36px; height: 36px; font-size: 16px; margin-bottom: 6px; } .hcard b { font-size: 14.5px; } .hcard p { font-size: 13px; }
 }
+
+/* Charts and diagrams */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.chart .axis { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.gaps .grow { display: grid; grid-template-columns: 230px minmax(0, 1fr) 40px; gap: 12px; align-items: center; padding: 5px 0; font-size: 14px; cursor: default; }
+.gaps .gl { color: #cdd7da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gaps .gt { height: 14px; }
+.gaps .gt i { display: block; height: 100%; background: var(--warn); border-radius: 2px 4px 4px 2px; min-width: 4px; }
+.gaps .grow:hover .gt i { filter: brightness(1.15); }
+.gaps .gv { text-align: right; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.hwlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin: -6px 0 12px; }
+.hwlegend .ok i { color: var(--accent); } .hwlegend .wip i { color: var(--warn); } .hwlegend .bad i { color: var(--muted); } .hwlegend .never i { color: var(--bad); }
+.hw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hwg { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.hwt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 0 0 8px 4px; }
+.hwp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+a.part { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #182327; border: 1px solid var(--line); color: var(--text); font-size: 13.5px; line-height: 1.25; }
+a.part:hover { text-decoration: none; border-color: #2e4046; }
+a.part > i { text-align: center; color: var(--muted); font-size: 15px; }
+a.part b { font-size: 13px; }
+a.part.ok { border-color: #1e4a3e; } a.part.ok > i, a.part.ok b { color: var(--accent); }
+a.part.wip > i, a.part.wip b { color: var(--warn); }
+a.part.bad { background: transparent; border-style: dashed; color: var(--muted); } a.part.bad b { color: #5d6e74; }
+a.part.never { background: #1d1311; border-color: #3a1f17; color: #e6b3a8; } a.part.never > i, a.part.never b { color: var(--bad); }
+.journey { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; }
+.jcard { scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--text); position: relative; }
+.jcard:hover { text-decoration: none; border-color: #2e4046; }
+.jcard img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; }
+.jcard div { padding: 10px 12px 12px; position: relative; }
+.jcard div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
+.jcard time { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.jcard b { display: block; font-size: 15px; margin-top: 2px; }
+.jcard p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.home h3.ch { font-size: 17px; margin: 30px 0 10px; } .home h3.ch i { color: var(--accent); margin-right: 6px; }
+.home h3.ch span { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
+.act .cols { display: flex; align-items: flex-end; gap: 2px; height: 150px; margin-top: 18px; border-bottom: 1px solid var(--line); }
+.act .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; cursor: default; }
+.act .col > i { display: block; width: 100%; max-width: 22px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.act .col:hover > i { filter: brightness(1.2); }
+.act .col.zero::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #2e4046; margin-bottom: 2px; }
+.act .col em { position: absolute; top: -18px; font-style: normal; color: var(--warn); font-size: 11px; }
+.act .axis i { color: var(--warn); }
+.boot { display: flex; align-items: stretch; gap: 8px; }
+.bstep { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+.bstep > i { font-size: 20px; color: var(--accent); }
+.bstep b { display: block; margin-top: 6px; font-size: 14.5px; }
+.bstep p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.boot .arr { display: grid; place-items: center; color: #3a4a50; }
+#tip { position: fixed; z-index: 60; max-width: 300px; background: #0a0f11; color: var(--text); border: 1px solid #2e4046; border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.45; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: 0 12px 30px -10px #000; }
+#tip.on { opacity: 1; }
+@media (max-width: 880px) { .hw { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) {
+  .gaps .grow { grid-template-columns: minmax(0, 1fr) 36px; gap: 2px 8px; }
+  .gaps .gl { grid-column: 1 / -1; font-size: 13px; }
+  .gaps .gt { grid-column: 1; }
+  .hw { grid-template-columns: 1fr; }
+  .journey { grid-auto-columns: 62%; margin: 0 -14px; padding: 0 14px 8px; scroll-padding: 0 14px; }
+  .boot { flex-direction: column; } .boot .arr { transform: rotate(90deg); height: 14px; }
+  .bstep { display: grid; grid-template-columns: 28px 1fr; text-align: left; gap: 0 10px; align-items: center; }
+  .bstep > i { grid-row: span 2; } .bstep b { margin: 0; }
+  .act .cols { height: 120px; }
+}
+
+/* Nav scroll hint */
+.navwrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.navwrap nav.tabs { flex: 1; scrollbar-width: none; }
+.navwrap nav.tabs::-webkit-scrollbar { display: none; }
+.navwrap.more-r nav.tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.navwrap.more-l.more-r nav.tabs { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 56px), transparent); }
+.navwrap.more-l:not(.more-r) nav.tabs { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
+.navmore { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font-size: 12px; animation: nudge 1.6s ease-in-out 3; }
+.navwrap.more-r .navmore { display: grid; place-items: center; }
+@keyframes nudge { 50% { transform: translate(4px, -50%); } }
+/* Ko-fi */
+.btn.kofi { background: #ff5e5b; border-color: #ff5e5b; color: #fff; }
+.btn.kofi:hover { background: #ff7471; }
+.bar .ext a.kofi-s { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #fff; background: #ff5e5b; padding: 4px 10px; border-radius: 99px; }
+.bar .ext a.kofi-s i { font-size: 13px; }
+.bar .ext a.kofi-s:hover { background: #ff7471; color: #fff; }
+.bar .ext { align-items: center; }
+.support { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; gap: 16px; align-items: center; margin-top: 18px; padding: 18px 20px; border-radius: 16px; background: linear-gradient(135deg, #2a1414, #1a1416 55%, #121a1d); border: 1px solid #4a2222; }
+.support .sic { width: 56px; height: 56px; border-radius: 16px; background: #ff5e5b; color: #fff; display: grid; place-items: center; font-size: 24px; }
+.support b { font-size: 16px; }
+.support p { margin: 4px 0 8px; font-size: 14px; color: #d9c7c7; }
+.costs { display: flex; flex-wrap: wrap; gap: 6px; }
+.costs span { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: rgba(255,94,91,.12); color: #ffb3b1; border: 1px solid rgba(255,94,91,.25); }
+.costs i { margin-right: 4px; }
+@media (max-width: 700px) {
+  .support { grid-template-columns: 44px minmax(0,1fr); padding: 14px; }
+  .support .sic { width: 44px; height: 44px; font-size: 19px; border-radius: 12px; }
+  .support .btn { grid-column: 1 / -1; text-align: center; }
+  .navwrap { order: 3; flex-basis: 100%; margin: 0 -14px; }
+  .navwrap nav.tabs { margin: 0; }
+  .navmore { right: 8px; }
+  .bar .ext a.kofi-s span { display: none; }
+  .bar .ext a.kofi-s { padding: 5px 9px; }
+}
 </style>
 </head>
 <body>
@@ -277,7 +374,7 @@ footer .fl i { margin-right: 4px; }
 <header class="top">
   <div class="bar">
     <a class="brand" href="#home">ios-<span>rain</span></a>
-    <nav class="tabs">
+    <div class="navwrap" id="navwrap"><nav class="tabs" id="tabs">
       <a href="#home" data-tab="home"><i class="fa-solid fa-house"></i>Home</a>
       <a href="#readme" data-tab="readme"><i class="fa-solid fa-book-open"></i>README</a>
       <a href="#roadmap" data-tab="roadmap"><i class="fa-solid fa-route"></i>Roadmap</a>
@@ -286,8 +383,9 @@ footer .fl i { margin-right: 4px; }
       <a href="#research" data-tab="research"><i class="fa-solid fa-flask"></i>Research</a>
       <a href="#photos" data-tab="photos"><i class="fa-solid fa-images"></i>Photos</a>
       <a href="#contribute" data-tab="contribute" class="hl"><i class="fa-solid fa-hand-holding-heart"></i>Contribute</a>
-    </nav>
+    </nav><button class="navmore" id="navmore" aria-label="More pages"><i class="fa-solid fa-chevron-right"></i></button></div>
     <span class="ext">
+      <a class="kofi-s" href="https://ko-fi.com/taygotkofi" target="_blank" rel="noopener" title="Support on Ko-fi" aria-label="Support on Ko-fi"><i class="fa-solid fa-mug-hot"></i><span>Ko-fi</span></a>
       <a href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener" title="Discord server" aria-label="Discord server"><i class="fa-brands fa-discord"></i></a>
       <a href="https://github.com/taynotfound/ios-rain" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
     </span>
@@ -305,6 +403,7 @@ footer .fl i { margin-right: 4px; }
     <a href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener"><i class="fa-brands fa-discord"></i> Discord</a>
     <a href="https://github.com/taynotfound/ios-rain" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
     <a href="#contribute"><i class="fa-solid fa-hand-holding-heart"></i> Contribute</a>
+    <a href="https://ko-fi.com/taygotkofi" target="_blank" rel="noopener"><i class="fa-solid fa-mug-hot"></i> Ko-fi</a>
     <a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg" target="_blank" rel="noopener"><i class="fa-brands fa-reddit-alien"></i> Reddit</a>
   </div>
   Built on MakrSas/ios-topaz, dipa-studio/ios-sweet, HackiOS and duceboy/iosv2. iOS is Apple's and is not distributed here.
@@ -312,6 +411,7 @@ footer .fl i { margin-right: 4px; }
 </footer>
 
 <div id="lightbox"><img alt=""></div>
+<div id="tip" role="tooltip"></div>
 <button id="totop" title="Back to top" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
 
 <script src="vendor/marked.min.js"></script>
@@ -369,12 +469,38 @@ const PHOTOS = [
   ["12-home-black-icons.jpg", "Apps installed; black squares where icons belong (texture table, fixed in T1)", "2026-12"],
   ["13-home-garbled.jpg", "Garbled widgets and text: the open \"lines\" problem", "2026-12"],
 ];
+// Hardware map: [icon, name, score-table area matcher]. State comes from ROADMAP's Score table.
+const HW = [
+  ["Compute", [["fa-microchip", "CPU (4× A73)", /^cpu/i], ["fa-memory", "RAM and storage", /^cpu/i], ["fa-cube", "GPU (Adreno 610)", /^gpu/i], ["fa-power-off", "Boot", /^boot/i]]],
+  ["Screen and input", [["fa-display", "Picture", /^picture/i], ["fa-hand-pointer", "Touch and keys", /^touch/i], ["fa-keyboard", "Keyboard", /^keyboard/i], ["fa-fingerprint", "Fingerprint", /^fingerprint/i]]],
+  ["Sound", [["fa-volume-high", "Speaker", /^speaker/i], ["fa-microphone", "Mic, earpiece", /^microphone/i]]],
+  ["Radios", [["fa-wifi", "Wi-Fi", /^wi-fi/i], ["fa-tower-cell", "Cellular", /^cellular/i], ["fa-bluetooth-b fa-brands", "Bluetooth", /^bluetooth/i], ["fa-location-dot", "GPS", /^location/i]]],
+  ["Sensing", [["fa-camera", "Camera", /^camera/i], ["fa-compass", "Sensors", /^sensors/i]]],
+  ["Power and ports", [["fa-battery-three-quarters", "Battery, charging", /^battery/i], ["fa-moon", "Sleep", /^sleep/i], ["fa-plug", "USB to a PC", /^usb/i]]],
+];
+// Milestones with a photo each, oldest first.
+const JOURNEY = [
+  ["2026-11-07", "First output", "The boot shim draws its console", "14-shim-console.jpg"],
+  ["2026-11-07", "XNU runs", "Apple's kernel on a Snapdragon", "02-xnu.jpg"],
+  ["2026-11-07", "Lock screen", "iOS userland comes up", "04-lock-screen.jpg"],
+  ["2026-11-11", "Touch", "Novatek over SPI + GPI DMA", "18-touch-c13-tracking.jpg"],
+  ["2026-11-11", "GPU", "Adreno draws the home screen", "23-home-gpu.jpg"],
+  ["2026-11-14", "Wi-Fi + sound", "Safari loads, the speaker plays", "28-safari-google.jpg"],
+  ["2026-12-03", "Hunting lines", "Icons fixed, lines still open", "13-home-garbled.jpg"],
+];
+const BOOT = [
+  ["fa-lock-open", "Xiaomi ABL", "Stock bootloader, unlocked"],
+  ["fa-shoe-prints", "Boot shim", "Sets up memory, CPUs, display"],
+  ["fa-microchip", "XNU", "Apple's kernel + our drivers"],
+  ["fa-gears", "launchd", "iOS 16.7.16 userland"],
+  ["fa-mobile-screen", "SpringBoard", "Home screen on the GPU"],
+];
 const GICON = { ok: "fa-circle-check", wip: "fa-hourglass-half", bad: "fa-circle-xmark", never: "fa-ban" };
 // Contribution cards on the home page: [icon, title, text, anchor in CONTRIBUTING.md]
 const HELP = [
   ["fa-mobile-screen-button", "Got a Redmi 10C?", "Boot test images with <code>fastboot boot</code> (nothing is written) and report what you see.", "you-have-a-redmi-10c"],
   ["fa-sim-card", "Got a SIM tray?", "Mine is lost. A <code>rain</code> with a tray is what cellular work needs.", "you-have-a-redmi-10c"],
-  ["fa-code-branch", "Another phone?", "Welcome in your own branch, named after the codename. GLHF.", "you-have-another-phone"],
+  ["fa-code-branch", "Another phone?", "Welcome in your own branch, named after the codename. GLHF (good luck, have fun).", "you-have-another-phone"],
   ["fa-microchip", "Know XNU, Qualcomm or Mesa?", "Take a roadmap item: the black lines, notifications, sleep, Bluetooth.", "you-know-xnu-qualcomm-mesa-or-ios-internals"],
 ];
 const LABEL = { ok: "Works", wip: "In progress", bad: "Broken", idle: "Not started" };
@@ -425,7 +551,7 @@ async function getDoc(tab) {
   const md = await fetchDoc(DOCS[tab]);
   const el = document.createElement("div");
   // A blank line between two table rows ends a table in markdown; join them so it stays one table.
-  el.innerHTML = marked.parse(md.replace(/(\n\|[^\n]*\|)[ \t]*\n(?:[ \t]*\n)+(?=\|[^\n]*\|\n)/g, "$1\n"), { gfm: true });
+  el.innerHTML = marked.parse(md.replace(/(\|[ \t]*)\n(?:[ \t]*\n)+(?=\|)/g, "$1\n"), { gfm: true });
   const used = new Set();
   el.querySelectorAll("h1,h2,h3").forEach(h => { h.id = slug(h.textContent, used); });
   el.querySelectorAll("a[href]").forEach(a => fixLink(a, tab));
@@ -474,6 +600,18 @@ async function renderHome() {
   const wSum = scoreRows.reduce((a, r) => a + r.w, 0);
   const pct = wSum ? Math.round(scoreRows.reduce((a, r) => a + r.w * r.done, 0) / wSum) : null;
   const maxPct = wSum ? Math.round(scoreRows.filter(r => !r.never).reduce((a, r) => a + r.w, 0) / wSum * 100) : 100;
+  const stOf = r => !r ? "idle" : r.never ? "never" : r.done >= 80 ? "ok" : r.done > 0 ? "wip" : "bad";
+  const gaps = scoreRows.filter(r => !r.never).map(r => ({ ...r, open: r.w * (100 - r.done) / 100 })).sort((a, b) => b.open - a.open).slice(0, 8);
+  const gapMax = gaps[0]?.open || 1;
+  // Tests per day: rows of the porting log's boot log table, plus each dated section.
+  const perDay = {};
+  const bootTw = findSection(P, "H2", /^boot log/i)?.nodes.find(n => n.classList?.contains("tw"));
+  bootTw?.querySelectorAll("tbody tr").forEach(tr => { const d = tr.children[1]?.textContent.trim().slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) perDay[d] = (perDay[d] || 0) + 1; });
+  sections(P, "H2").forEach(sx => { const d = sx.h.textContent.slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) perDay[d] = (perDay[d] || 0) + 1; });
+  const dkeys = Object.keys(perDay).sort(), days = [];
+  if (dkeys.length) for (let t = new Date(dkeys[0] + "T00:00Z"); t <= new Date(dkeys.at(-1) + "T00:00Z"); t.setUTCDate(t.getUTCDate() + 1)) days.push(t.toISOString().slice(0, 10));
+  const dayMax = Math.max(1, ...Object.values(perDay)), totalTests = Object.values(perDay).reduce((a, b) => a + b, 0);
+  const mileOn = Object.fromEntries(JOURNEY.map(j => [j[0], j[1]]));
   const groups = [
     ["ok", "Works", r => !r.never && r.done >= 80],
     ["wip", "Half done", r => !r.never && r.done > 0 && r.done < 80],
@@ -528,6 +666,7 @@ async function renderHome() {
           <a class="btn" href="#contribute"><i class="fa-solid fa-hand-holding-heart"></i> Help out</a>
           <a class="btn" href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener"><i class="fa-brands fa-discord"></i> Discord</a>
           <a class="btn" href="https://github.com/${REPO}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
+          <a class="btn kofi" href="https://ko-fi.com/taygotkofi" target="_blank" rel="noopener"><i class="fa-solid fa-mug-hot"></i> Support on Ko-fi</a>
         </div>
       </div>
       <img class="phone" src="img/hero.jpg" alt="The Redmi 10C showing the iOS 16 home screen">
@@ -546,6 +685,25 @@ async function renderHome() {
       </div>
     </div>` : ""}
 
+    ${gaps.length ? `<h2><i class="fa-solid fa-chart-bar"></i> Where the missing points are</h2>
+    <p class="sub">Points still open per area (weight × what is not done yet). The longest bars matter most; "never" areas are left out.</p>
+    <div class="panel chart gaps">${gaps.map(r => `
+      <div class="grow" data-tip="${esc(r.area)}: ${r.done}% done, weight ${r.w}. ${esc(r.why)}">
+        <span class="gl">${esc(r.area)}</span>
+        <span class="gt"><i style="width:${(r.open / gapMax * 100).toFixed(1)}%"></i></span>
+        <span class="gv">${+r.open.toFixed(1)}</span></div>`).join("")}
+      <div class="axis"><span>points open</span><a href="#roadmap/score">all ${scoreRows.length} areas →</a></div>
+    </div>` : ""}
+
+    <h2><i class="fa-solid fa-diagram-project"></i> Hardware map</h2>
+    <p class="sub">Every part of the phone and where it stands. Tap one for the details.</p>
+    <div class="hwlegend">${["ok", "wip", "bad", "never"].map(k => `<span class="hl ${k}"><i class="fa-solid ${GICON[k]}"></i> ${{ ok: "Works", wip: "Half done", bad: "Missing", never: "Never" }[k]}</span>`).join("")}</div>
+    <div class="hw">${HW.map(([g, parts]) => `<div class="hwg"><div class="hwt">${g}</div><div class="hwp">${parts.map(([ic, name, re]) => {
+      const r = scoreRows.find(x => re.test(x.area)), st = stOf(r);
+      const icls = ic.includes("fa-brands") ? ic : "fa-solid " + ic;
+      return `<a class="part ${st}" href="#roadmap/score" data-tip="${esc(name)}: ${r ? (r.never ? "never" : r.done + "% done") + ". " + esc(r.why) : "not scored"}">
+        <i class="${icls}"></i><span>${esc(name)}</span><b><i class="fa-solid ${GICON[st] || "fa-circle"}"></i></b></a>`; }).join("")}</div></div>`).join("")}</div>
+
     <h2><i class="fa-solid fa-people-group"></i> Help build it</h2>
     <p class="sub">I can only test on my own Redmi 10C. Everyone else makes this faster.</p>
     <div class="grid help">
@@ -556,6 +714,28 @@ async function renderHome() {
       <a class="btn" href="#contribute"><i class="fa-solid fa-book"></i> How to contribute</a>
       <a class="btn" href="https://github.com/${REPO}/fork" target="_blank" rel="noopener"><i class="fa-solid fa-code-fork"></i> Fork on GitHub</a>
     </div>
+    <div class="support">
+      <div class="sic"><i class="fa-solid fa-mug-hot"></i></div>
+      <div><b>Can't code or test? You can still help.</b>
+        <p>This project costs real money: AI tokens for the porting work, replacement parts for the phone, electricity for builds and test runs. A coffee on Ko-fi keeps it going.</p>
+        <div class="costs"><span><i class="fa-solid fa-robot"></i> AI tokens</span><span><i class="fa-solid fa-screwdriver-wrench"></i> Phone parts</span><span><i class="fa-solid fa-bolt"></i> Electricity</span></div></div>
+      <a class="btn kofi" href="https://ko-fi.com/taygotkofi" target="_blank" rel="noopener"><i class="fa-solid fa-mug-hot"></i> Support on Ko-fi</a>
+    </div>
+
+    <h2><i class="fa-solid fa-flag-checkered"></i> The journey so far</h2>
+    <p class="sub">From a red console to a home screen in four weeks. Swipe for more.</p>
+    <div class="journey">${JOURNEY.map(([d, t, c, f]) => `<a class="jcard" href="#photos"><img src="img/${f}" alt="${esc(t)}: ${esc(c)}" loading="lazy">
+      <div><time>${d.slice(5).replace("-", ".")}</time><b>${esc(t)}</b><p>${esc(c)}</p></div></a>`).join("")}</div>
+
+    ${days.length ? `<h3 class="ch"><i class="fa-solid fa-vial"></i> Tests per day <span>${totalTests} logged test boots and test passes, from the porting log</span></h3>
+    <div class="panel chart act">
+      <div class="cols">${days.map(d => `<div class="col${perDay[d] ? "" : " zero"}${mileOn[d] ? " mile" : ""}" data-tip="${d}: ${perDay[d] || 0} logged${mileOn[d] ? " · " + esc(mileOn[d]) : ""}">
+        ${mileOn[d] ? `<em><i class="fa-solid fa-flag"></i></em>` : ""}<i style="height:${perDay[d] ? Math.max(4, perDay[d] / dayMax * 100) : 0}%"></i></div>`).join("")}</div>
+      <div class="axis"><span>${days[0].slice(5).replace("-", ".")}</span><span><i class="fa-solid fa-flag"></i> milestone · max ${dayMax} a day</span><span>${days.at(-1).slice(5).replace("-", ".")}</span></div>
+    </div>` : ""}
+
+    <h3 class="ch"><i class="fa-solid fa-link"></i> How it boots</h3>
+    <div class="boot">${BOOT.map(([ic, t, c], i) => `${i ? `<span class="arr"><i class="fa-solid fa-chevron-right"></i></span>` : ""}<div class="bstep"><i class="fa-solid ${ic}"></i><b>${t}</b><p>${c}</p></div>`).join("")}</div>
 
     ${nextText ? `<h2><i class="fa-solid fa-forward"></i> Up next</h2><div class="next"><p>${nextText.innerHTML}</p></div>` : ""}
 
@@ -681,6 +861,23 @@ const lb = $("#lightbox");
 docEl.addEventListener("click", e => { if (e.target.matches(".gallery img")) { lb.querySelector("img").src = e.target.src; lb.classList.add("on"); } });
 lb.addEventListener("click", () => lb.classList.remove("on"));
 docEl.addEventListener("click", e => { const td = e.target.closest("td.long"); if (td && !e.target.closest("a")) td.classList.toggle("open"); });
+// Nav: fade + arrow on the side that has more tabs, and keep the current tab in view.
+const tabs = $("#tabs"), navwrap = $("#navwrap");
+const navEdges = () => { navwrap.classList.toggle("more-r", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4); navwrap.classList.toggle("more-l", tabs.scrollLeft > 4); };
+tabs.addEventListener("scroll", navEdges, { passive: true }); addEventListener("resize", navEdges); navEdges();
+$("#navmore").addEventListener("click", () => tabs.scrollBy({ left: tabs.clientWidth * .7, behavior: "smooth" }));
+addEventListener("hashchange", () => { const a = tabs.querySelector("a.on"); if (a) a.scrollIntoView({ inline: "center", block: "nearest" }); });
+// One tooltip for every [data-tip] element: hover on desktop, tap on touch screens.
+const tip = $("#tip");
+const showTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.classList.add("on");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(Math.max(8, x - w / 2), innerWidth - w - 8) + "px";
+  tip.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + "px"; };
+docEl.addEventListener("pointerover", e => { const el = e.target.closest("[data-tip]"); if (el && e.pointerType === "mouse") showTip(el, e.clientX, e.clientY); });
+docEl.addEventListener("pointermove", e => { const el = e.target.closest("[data-tip]"); if (el && e.pointerType === "mouse") showTip(el, e.clientX, e.clientY); else if (!el) tip.classList.remove("on"); });
+docEl.addEventListener("pointerleave", () => tip.classList.remove("on"));
+docEl.addEventListener("click", e => { const el = e.target.closest("[data-tip]"); if (el && matchMedia("(hover: none)").matches) { e.preventDefault(); const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } else tip.classList.remove("on"); });
+addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
 const toTop = $("#totop");
 addEventListener("scroll", () => toTop.classList.toggle("on", scrollY > 600), { passive: true });
 toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
