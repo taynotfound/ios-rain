@@ -7,7 +7,7 @@ As of **2026-11-14** the phone boots into the **iOS home screen** with **touch**
 keys, the **Adreno GPU drawing the interface at 36–49 frames a second**, **sound through the speaker**,
 the **battery level**, **vibration**, the **clock**, **110 GB of storage**, the **brightness slider**, a real **Shut Down** and **Wi-Fi** (Safari loads pages). This is an experiment, not a usable phone OS.
 
-Website: **<https://taynotfound.github.io/ios-rain/>** · Questions (install, SIM, apps, help): [FAQ-rain.md](FAQ-rain.md)
+Website: **<https://taynotfound.github.io/ios-rain/>** · Questions (install, SIM, apps, help): [FAQ-rain.md](FAQ-rain.md) · Want to help? [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > It installs into the `userdata` partition and so **erases Android's user data**. The kernel image
 > goes into the `boot_a` slot (or is started from RAM with `fastboot boot`); TWRP stays in `boot_b`.
@@ -59,7 +59,7 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 | Notifications | **Broken:** the "Allow notifications" prompt returns endlessly, whatever the answer. The notification server runs inside SpringBoard; cause unknown |
 | Wallpaper | Works: the chosen wallpaper is kept across reboots |
 | Bluetooth, camera, sensors | Not started (sensors: [docs/SENSORS-rain.md](docs/SENSORS-rain.md)) |
-| Cellular | Not started, and won't be: this phone has lost its SIM tray, so nothing cellular can be tested ([FAQ](FAQ-rain.md#does-the-sim-work-calls-sms-mobile-data)) |
+| Cellular | Not started. My phone has lost its SIM tray, so testing needs a tray or another `rain` owner ([FAQ](FAQ-rain.md#does-the-sim-work-calls-sms-mobile-data)) |
 
 ### Next
 

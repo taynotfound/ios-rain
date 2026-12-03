@@ -74,3 +74,5 @@ SOFTWARE.
 - **ios-sweet** (dipa-studio): the XNU port this tree is built on.
 - **Mesa / freedreno**: the OpenGL ES driver for the Adreno.
 - **blacktop/darwin-xnu-build**: the XNU build scripts.
+- **Font Awesome Free 6.7.2** (website icons, `site/vendor/fa/`): icons CC BY 4.0, fonts SIL OFL 1.1, code MIT.
+- **marked** (website Markdown renderer, `site/vendor/marked.min.js`): MIT.

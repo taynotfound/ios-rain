@@ -7,6 +7,9 @@
 <meta name="description" content="iOS 16 on the Xiaomi Redmi 10C: README and porting log.">
 <meta property="og:image" content="img/hero.jpg">
 <meta name="theme-color" content="#0d1214">
+<link rel="stylesheet" href="vendor/fa/css/fontawesome.min.css">
+<link rel="stylesheet" href="vendor/fa/css/solid.min.css">
+<link rel="stylesheet" href="vendor/fa/css/brands.min.css">
 <style>
 :root {
   --bg: #0d1214; --panel: #121a1d; --line: #1f2b30; --text: #e6ecee; --muted: #a3b3b9;
@@ -100,7 +103,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px; border-top:
   aside.toc.closed ol { display: none; }
   aside.toc .t { cursor: pointer; margin: 0; }
   aside.toc .t::after { content: " ▾"; }
-      .bar .gh { display: none; }
+
 }
 /* Home */
 .home h2 { border: 0; margin: 56px 0 6px; font-size: 24px; }
@@ -237,6 +240,36 @@ details.why summary { cursor: pointer; color: var(--link); font-size: 14px; }
   .ring { width: 160px; height: 160px; } .ring > div { width: 126px; height: 126px; } .ring b { font-size: 36px; }
   .strip { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Icons and polish */
+nav.tabs a i { margin-right: 6px; font-size: 13px; opacity: .8; }
+nav.tabs a.hl { color: var(--accent); }
+nav.tabs a.hl.on { background: #12302a; box-shadow: inset 0 0 0 1px #1e4a3e; }
+.bar .ext { display: flex; gap: 14px; font-size: 19px; }
+.bar .ext a { color: var(--muted); } .bar .ext a:hover { color: var(--text); text-decoration: none; }
+body { background: radial-gradient(900px 500px at 85% -10%, rgba(127,212,182,.08), transparent 60%), radial-gradient(700px 400px at 0% 10%, rgba(142,197,230,.06), transparent 60%), var(--bg); background-attachment: fixed; }
+.home h2 i { color: var(--accent); font-size: .8em; margin-right: 6px; width: 1.2em; text-align: center; }
+.chip i { color: var(--muted); margin-right: 3px; } .chip.warn i { color: var(--warn); }
+.btn i { margin-right: 4px; }
+.btn, a.tcard, .hcard, details.card { transition: transform .15s, border-color .15s, box-shadow .15s; }
+.btn:hover, a.tcard:hover, .hcard:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(0,0,0,.8); }
+.grp .gh i { margin-right: 4px; }
+.hcard { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; color: var(--text); }
+.hcard:hover { text-decoration: none; border-color: #1e4a3e; }
+.hcard .ic { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #12302a, #13262f); color: var(--accent); font-size: 18px; margin-bottom: 10px; }
+.hcard b { display: block; font-size: 16px; }
+.hcard p { font-size: 14px; color: var(--muted); margin: 6px 0 0; line-height: 1.5; }
+.hcard code { font-family: var(--mono); font-size: .9em; background: var(--code); padding: 0 4px; border-radius: 4px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.box h3 i { color: var(--accent); margin-right: 6px; }
+footer .fl { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 10px; font-size: 15px; }
+footer .fl i { margin-right: 4px; }
+#totop i { font-size: 15px; }
+@media (max-width: 700px) {
+  .bar .ext { font-size: 20px; margin-left: auto; }
+  .grid.help { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hcard { padding: 12px; } .hcard .ic { width: 36px; height: 36px; font-size: 16px; margin-bottom: 6px; } .hcard b { font-size: 14.5px; } .hcard p { font-size: 13px; }
+}
 </style>
 </head>
 <body>
@@ -245,15 +278,19 @@ details.why summary { cursor: pointer; color: var(--link); font-size: 14px; }
   <div class="bar">
     <a class="brand" href="#home">ios-<span>rain</span></a>
     <nav class="tabs">
-      <a href="#home" data-tab="home">Home</a>
-      <a href="#readme" data-tab="readme">README</a>
-      <a href="#roadmap" data-tab="roadmap">Roadmap</a>
-      <a href="#porting" data-tab="porting">Porting log</a>
-      <a href="#faq" data-tab="faq">FAQ</a>
-      <a href="#research" data-tab="research">Research</a>
-      <a href="#photos" data-tab="photos">Photos</a>
+      <a href="#home" data-tab="home"><i class="fa-solid fa-house"></i>Home</a>
+      <a href="#readme" data-tab="readme"><i class="fa-solid fa-book-open"></i>README</a>
+      <a href="#roadmap" data-tab="roadmap"><i class="fa-solid fa-route"></i>Roadmap</a>
+      <a href="#porting" data-tab="porting"><i class="fa-solid fa-clipboard-list"></i>Porting log</a>
+      <a href="#faq" data-tab="faq"><i class="fa-solid fa-circle-question"></i>FAQ</a>
+      <a href="#research" data-tab="research"><i class="fa-solid fa-flask"></i>Research</a>
+      <a href="#photos" data-tab="photos"><i class="fa-solid fa-images"></i>Photos</a>
+      <a href="#contribute" data-tab="contribute" class="hl"><i class="fa-solid fa-hand-holding-heart"></i>Contribute</a>
     </nav>
-    <a class="gh" href="https://github.com/taynotfound/ios-rain">GitHub ↗</a>
+    <span class="ext">
+      <a href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener" title="Discord server" aria-label="Discord server"><i class="fa-brands fa-discord"></i></a>
+      <a href="https://github.com/taynotfound/ios-rain" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+    </span>
   </div>
 </header>
 
@@ -263,10 +300,19 @@ details.why summary { cursor: pointer; color: var(--link); font-size: 14px; }
   <article class="doc" id="doc"><p class="loading">Loading…</p></article>
 </div>
 
-<footer>Built on MakrSas/ios-topaz, dipa-studio/ios-sweet, HackiOS and duceboy/iosv2. iOS is Apple's and is not distributed here. · by <a href="https://taymaerz.de">tay.märz</a></footer>
+<footer>
+  <div class="fl">
+    <a href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener"><i class="fa-brands fa-discord"></i> Discord</a>
+    <a href="https://github.com/taynotfound/ios-rain" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
+    <a href="#contribute"><i class="fa-solid fa-hand-holding-heart"></i> Contribute</a>
+    <a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg" target="_blank" rel="noopener"><i class="fa-brands fa-reddit-alien"></i> Reddit</a>
+  </div>
+  Built on MakrSas/ios-topaz, dipa-studio/ios-sweet, HackiOS and duceboy/iosv2. iOS is Apple's and is not distributed here.
+  Icons: Font Awesome Free (CC BY 4.0). · by <a href="https://taymaerz.de">tay.märz</a>
+</footer>
 
 <div id="lightbox"><img alt=""></div>
-<button id="totop" title="Back to top">↑</button>
+<button id="totop" title="Back to top" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
 
 <script src="vendor/marked.min.js"></script>
 <script>
@@ -276,7 +322,7 @@ details.why summary { cursor: pointer; color: var(--link); font-size: 14px; }
 const REPO = "taynotfound/ios-rain", BRANCH = "rain";
 const BLOB = `https://github.com/${REPO}/blob/${BRANCH}/`;
 const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
-const DOCS = { readme: "README.md", roadmap: "ROADMAP-rain.md", porting: "PORTING-rain.md", faq: "FAQ-rain.md", research: "docs/RESEARCH-bugs-rain.md" };
+const DOCS = { readme: "README.md", roadmap: "ROADMAP-rain.md", porting: "PORTING-rain.md", faq: "FAQ-rain.md", research: "docs/RESEARCH-bugs-rain.md", contribute: "CONTRIBUTING.md" };
 const FILE_TO_TAB = Object.fromEntries(Object.entries(DOCS).map(([k, v]) => [v, k]));
 // [file, caption, date]; the Photos tab groups them by date, oldest first.
 const PHOTOS = [
@@ -322,6 +368,14 @@ const PHOTOS = [
   ["29-discord-friends.jpg", "Wi-Fi bars and the charging battery in the status bar", "2026-11-14"],
   ["12-home-black-icons.jpg", "Apps installed; black squares where icons belong (texture table, fixed in T1)", "2026-12"],
   ["13-home-garbled.jpg", "Garbled widgets and text: the open \"lines\" problem", "2026-12"],
+];
+const GICON = { ok: "fa-circle-check", wip: "fa-hourglass-half", bad: "fa-circle-xmark", never: "fa-ban" };
+// Contribution cards on the home page: [icon, title, text, anchor in CONTRIBUTING.md]
+const HELP = [
+  ["fa-mobile-screen-button", "Got a Redmi 10C?", "Boot test images with <code>fastboot boot</code> (nothing is written) and report what you see.", "you-have-a-redmi-10c"],
+  ["fa-sim-card", "Got a SIM tray?", "Mine is lost. A <code>rain</code> with a tray is what cellular work needs.", "you-have-a-redmi-10c"],
+  ["fa-code-branch", "Another phone?", "Welcome in your own branch, named after the codename. GLHF.", "you-have-another-phone"],
+  ["fa-microchip", "Know XNU, Qualcomm or Mesa?", "Take a roadmap item: the black lines, notifications, sleep, Bluetooth.", "you-know-xnu-qualcomm-mesa-or-ios-internals"],
 ];
 const LABEL = { ok: "Works", wip: "In progress", bad: "Broken", idle: "Not started" };
 
@@ -465,26 +519,26 @@ async function renderHome() {
         <h1>${esc(title).replace(/(iOS \d+)/, "<em>$1</em>")}</h1>
         <p class="lede">${esc(lede)}</p>
         <div class="chips">
-          ${asOf ? `<span class="chip">README state as of <b>${esc(asOf)}</b></span>` : ""}
-          ${lastLog ? `<span class="chip">Latest log entry <b>${esc(lastLog)}</b></span>` : ""}
-          <span class="chip warn">Experimental · not a daily driver</span>
+          ${lastLog ? `<span class="chip"><i class="fa-solid fa-clock-rotate-left"></i> Updated <b>${esc(lastLog)}</b></span>` : ""}
+          <span class="chip"><i class="fa-solid fa-microchip"></i> Snapdragon 680</span>
+          <span class="chip warn"><i class="fa-solid fa-flask"></i> Experimental</span>
         </div>
         <div class="btns">
-          <a class="btn primary" href="#readme">Read the README</a>
-          <a class="btn" href="#porting">Porting log</a>
-          <a class="btn" href="#faq">FAQ</a>
-          <a class="btn" href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="btn primary" href="#readme"><i class="fa-solid fa-book-open"></i> Read the README</a>
+          <a class="btn" href="#contribute"><i class="fa-solid fa-hand-holding-heart"></i> Help out</a>
+          <a class="btn" href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener"><i class="fa-brands fa-discord"></i> Discord</a>
+          <a class="btn" href="https://github.com/${REPO}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
         </div>
       </div>
       <img class="phone" src="img/hero.jpg" alt="The Redmi 10C showing the iOS 16 home screen">
     </section>
 
-    ${pct !== null ? `<h2>Honest progress</h2>
+    ${pct !== null ? `<h2><i class="fa-solid fa-gauge-high"></i> Honest progress</h2>
     <p class="sub">${scoreRows.length} areas, weighted by how much each matters on a daily phone. Untested fixes count as zero.</p>
     <div class="score">
       <div class="ring" style="--p:${pct};--m:${maxPct}"><div><b>${pct}%</b><span>of a daily phone</span><span class="max">max ever ~${maxPct}%</span></div></div>
       <div class="groups">${groups.filter(g => g[2].length).map(([k, name, rs]) => `
-        <div class="grp ${k}"><div class="gh">${name} <span>${rs.length}</span></div>
+        <div class="grp ${k}"><div class="gh"><i class="fa-solid ${GICON[k]}"></i> ${name} <span>${rs.length}</span></div>
           <div class="pills">${rs.map(r => `<span class="sp" title="${esc(r.why)}">${esc(r.area)}${k === "wip" ? ` <i>${r.done}%</i>` : ""}</span>`).join("")}</div></div>`).join("")}
         <details class="why"><summary>Why each number</summary>${scoreRows.map(r => `
           <div class="wrow"><b>${esc(r.area)}</b> <span class="v">${r.never ? "never" : r.done + "%"}</span><p>${esc(r.why)}</p></div>`).join("")}
@@ -492,29 +546,40 @@ async function renderHome() {
       </div>
     </div>` : ""}
 
-    ${nextText ? `<h2>Up next</h2><div class="next"><p>${nextText.innerHTML}</p></div>` : ""}
+    <h2><i class="fa-solid fa-people-group"></i> Help build it</h2>
+    <p class="sub">I can only test on my own Redmi 10C. Everyone else makes this faster.</p>
+    <div class="grid help">
+      ${HELP.map(([ic, t, d, a]) => `<a class="hcard" href="#contribute/${a}"><span class="ic"><i class="fa-solid ${ic}"></i></span><b>${t}</b><p>${d}</p></a>`).join("")}
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="https://discord.gg/GeYbxZ5QfW" target="_blank" rel="noopener"><i class="fa-brands fa-discord"></i> Join the Discord</a>
+      <a class="btn" href="#contribute"><i class="fa-solid fa-book"></i> How to contribute</a>
+      <a class="btn" href="https://github.com/${REPO}/fork" target="_blank" rel="noopener"><i class="fa-solid fa-code-fork"></i> Fork on GitHub</a>
+    </div>
 
-    ${todo.length ? `<h2>Still to port</h2><p class="sub">From <a href="#roadmap">ROADMAP-rain.md</a>, roughly in order.</p>
+    ${nextText ? `<h2><i class="fa-solid fa-forward"></i> Up next</h2><div class="next"><p>${nextText.innerHTML}</p></div>` : ""}
+
+    ${todo.length ? `<h2><i class="fa-solid fa-list-check"></i> Still to port</h2><p class="sub">From <a href="#roadmap">ROADMAP-rain.md</a>, roughly in order.</p>
     <div class="grid todo">${todo.map(s => {
       const p = s.nodes.find(n => n.tagName === "P") || s.nodes.find(n => n.tagName === "UL");
       const [, num, name] = s.h.textContent.trim().match(/^(\d+)\.\s*(.*)$/);
       return `<a class="tcard" href="#roadmap/${s.h.id}"><span class="num">${esc(num)}</span><b>${esc(name)}</b><p>${p ? esc(firstSentence(p.textContent, 170)) : ""}</p></a>`;
     }).join("")}</div>` : ""}
 
-    ${log.length ? `<h2>Latest from the porting log</h2><p class="sub">The newest dated entries in PORTING-rain.md.</p>
+    ${log.length ? `<h2><i class="fa-solid fa-timeline"></i> Latest from the porting log</h2><p class="sub">The newest dated entries in PORTING-rain.md.</p>
     <ol class="timeline">${log.slice(0, 3).map(({ s, m }) => {
       const p = s.nodes.find(n => /^(P|UL)$/.test(n.tagName) && n.textContent.trim().length > 80 && !/:$/.test(n.textContent.trim())) || s.nodes.find(n => n.tagName === "P");
       return `<li><time>${esc(m[1])}</time><h3><a href="#porting/${s.h.id}">${esc(m[2] || s.h.textContent)}</a></h3>
         <p>${p ? esc(firstSentence(p.textContent, 260)) : ""}</p></li>`;
     }).join("")}</ol>
-    <a class="btn" href="#porting">Full porting log →</a>` : ""}
+    <a class="btn" href="#porting"><i class="fa-solid fa-clipboard-list"></i> Full porting log</a>` : ""}
 
-    <h2>Gallery</h2>
+    <h2><i class="fa-solid fa-images"></i> Gallery</h2>
     <div class="strip">${["14-shim-console.jpg", "18-touch-c13-tracking.jpg", "21-panic-phystokv.jpg", "23-home-gpu.jpg", "28-safari-google.jpg", "13-home-garbled.jpg"].map(f => PHOTOS.find(p => p[0] === f)).filter(Boolean).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
 
     <div class="two" style="margin-top:56px">
-      ${fromList ? `<div class="box"><h3 style="margin-top:0">Built on</h3>${fromList.outerHTML}</div>` : ""}
-      <div class="box"><h3 style="margin-top:0">Good to know</h3><ul>
+      ${fromList ? `<div class="box"><h3 style="margin-top:0"><i class="fa-solid fa-code-branch"></i> Built on</h3>${fromList.outerHTML}</div>` : ""}
+      <div class="box"><h3 style="margin-top:0"><i class="fa-solid fa-circle-info"></i> Good to know</h3><ul>
         ${warn ? `<li>${esc(warn)}</li>` : ""}
         <li>Security is off, as upstream: permissive AMFI and sandbox, no data protection.</li>
         <li>iOS is Apple's and is not distributed here. There is no ROM to download: <a href="#faq">FAQ</a>.</li>
@@ -546,7 +611,7 @@ async function renderDoc(tab) {
   if (tab === "porting") docEl.insertAdjacentHTML("beforeend", `<p class="sub">Newest entries first. Tap a section to open it.</p>`);
   secs.forEach((sx, i) => {
     const d = document.createElement("details"); d.className = "sec";
-    if (secs.length < 4) d.open = true;
+    if (secs.length < 4 || tab === "contribute") d.open = true;
     const sum = document.createElement("summary");
     const first = sx.nodes.find(n => /^(P|UL|OL)$/.test(n.tagName) && n.textContent.trim().length > 30);
     const tw = sx.nodes.find(n => n.classList?.contains("tw"));

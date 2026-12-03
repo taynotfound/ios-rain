@@ -6,13 +6,12 @@ overall percentage from it.
 
 ## The honest number
 
-**About 24 % of a phone you could use every day. At most about 79 % is ever possible.**
+**About 24 % of a phone you could use every day. At most about 90 % is ever possible.**
 
 The score counts 28 areas, weighted by how much each matters on a daily phone. Credit is given only for what
 has been seen working on the phone itself; patches that are built but not tested count as 0.
 Rows marked **Never** cannot be done on this phone, so they count against the total forever:
 
-- **Cellular.** The phone's SIM tray is lost and won't be replaced, so nothing cellular can be tested.
 - **Apple services.** The phone is "hacktivated" (marked activated without Apple's activation record),
   and FairPlay is removed. That rules out iCloud, the App Store, push notifications, iMessage, FaceTime
   and Apple Pay, the same as on every other hacktivated device.
@@ -34,7 +33,7 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 | Stability | 5 | 20 | Hangs after crash storms, apps that freeze on open, first-boot crash loops, no long run without a freeze |
 | Sleep and battery life | 7 | 5 | Never sleeps: no CPU idle, no suspend, display and GPU stay powered. Drain not measured |
 | Battery and charging | 3 | 80 | Percentage, charging and shutdown work |
-| Cellular (SIM, calls, SMS, data) | 14 | 0 | Never: SIM tray lost, no plan to replace it, so it can't be tested |
+| Cellular (SIM, calls, SMS, data) | 14 | 0 | Not started. My phone has no SIM tray right now, so testing needs a tray or another `rain` owner |
 | Speaker and vibration | 3 | 85 | Both work |
 | Microphone, earpiece, headset | 4 | 0 | Not started |
 | Wi-Fi | 5 | 55 | WPA2-PSK only, slow, signal bars sometimes empty |
@@ -100,10 +99,10 @@ a FastRPC file server, a QMI client for service 400 and an IOHIDEventService. Mo
 no compass in this phone, so AR and gyro games cannot work on it under any OS. Proximity matters for calls
 (screen off at the ear).
 
-### 6. Cellular (will not be done)
+### 6. Cellular
 
-The SIM tray of this phone is lost and won't be replaced, so cellular can't be tested here. If someone
-with a tray wants to try, this is the work: The modem DSP already boots for Wi-Fi. Still needed: QMI services (UIM for the
+The biggest missing piece, and possible, but my phone has lost its SIM tray, so testing needs a new tray or
+another `rain` owner ([CONTRIBUTING.md](CONTRIBUTING.md)). The work: The modem DSP already boots for Wi-Fi. Still needed: QMI services (UIM for the
 SIM, NAS for the network, WDS for data, voice and SMS), an audio path for calls through the ADSP, and on the
 iOS side something that stands in for Apple's baseband interface so CommCenter sees a SIM and a network.
 iOS was never written for a Qualcomm modem on a non-Apple phone; expect months. topaz-woa has SIM/LTE

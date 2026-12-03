@@ -47,16 +47,16 @@ first. Check that `fastboot devices` lists the phone before asking Claude to fla
 
 ## Does the SIM work? Calls, SMS, mobile data?
 
-**No, and it never will on my phone.** I lost the SIM tray and I'm not getting a new one, so I can't
-test anything cellular. It would also be huge work: iOS doesn't know how to talk to a Qualcomm modem, so
+**No, not yet.** Cellular isn't started, and my phone has lost its SIM tray, so I can't test it right now.
+It's not ruled out, but it's huge work: iOS doesn't know how to talk to a Qualcomm modem, so
 SIM, network, data, SMS and call services would have to be written from scratch. If you have a tray and
-want to try, the [roadmap](ROADMAP-rain.md#6-cellular-will-not-be-done) lists what's needed.
+want to help, the [roadmap](ROADMAP-rain.md#6-cellular) lists what's needed and [CONTRIBUTING.md](CONTRIBUTING.md) how to join.
 
 ## Will you port this to my phone?
 
-**No.** This is the Redmi 10C (`rain`) only. If you want it on another phone: GLHF. The
-[porting log](PORTING-rain.md) and [ios-topaz](https://github.com/MakrSas/ios-topaz) show how it was done,
-but please don't ask me to debug a different device.
+**No.** I can only test on the Redmi 10C (`rain`). If you want it on another phone: GLHF, and you're
+welcome to do it here in your own branch ([CONTRIBUTING.md](CONTRIBUTING.md)). The [porting log](PORTING-rain.md)
+and [ios-topaz](https://github.com/MakrSas/ios-topaz) show how it was done, but I can't debug a phone I don't have.
 
 ## Does charging work?
 
@@ -79,9 +79,9 @@ If you have a decrypted `.ipa`, probably: they install the same way as any other
 ## Can I use it as my daily phone?
 
 **No.** Honest estimate: about [24 % of a daily phone](ROADMAP-rain.md#the-honest-number), and never
-more than about 79 %: there will be no cellular, and no iCloud, App Store or iMessage. It boots, draws the
-interface, takes touch, plays sound and joins Wi-Fi, but there's no camera, Bluetooth, microphone or
-sleep, and the picture glitches.
+more than about 90 %: there will be no iCloud, App Store or iMessage. It boots, draws the interface, takes
+touch, plays sound and joins Wi-Fi, but there are no calls, camera, Bluetooth, microphone or sleep, and the
+picture glitches.
 
 ## Camera, touchscreen, sound, headphone jack?
 
