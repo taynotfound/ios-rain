@@ -24,6 +24,20 @@ Nothing here has been run on the phone. Each claim is marked:
 | Wallpaper crashes | poster respawn storm (ce041e0); PosterBoard's Metal preview builder crashes without Metal (lavender fix); LaunchServices rebuild | flash ce041e0 | medium |
 | Performance | no DDR bandwidth vote; true CPU MHz unmeasured | PC: GPU bus table in rain.dts; one MHz log line | open |
 | Newer iOS | 16.7.16 is the last arm64 release; 17+ is arm64e | none: decision | known |
+| Slow first boot, old `boot_a` | first-boot work itself; `boot_a` never reflashed | flash `boot_a`; sampler + UFS read speed on a fresh flash (10.1) | high / medium |
+| Touch feel | 10 ms polling, one timestamp per batch | 2 ms while a finger is down (10.3) | high |
+| Apps freeze on open | sync CoreTelephony calls with CommCenter removed | sample the main thread; give CommCenter back (10.4) | medium |
+| Never sleeps | no CPU idle, panel stays on | PSCI CPU_SUSPEND `0x40000003` when idle; DCS 0x28/0x10 on lock (10.5) | medium / high |
+| PC charging 500 mA | USB-A is 500 mA by spec; USB-C current only visible to the WUSB3801 | read WUSB3801 at I²C 0x60 (10.6) | medium |
+| Cellular | QMI over QRTR works on this SoC (topaz-woa); data needs IPA v4.2 | UIM card status + NAS serving system (10.7) | high (SIM/network), medium-low (data) |
+| Microphone, earpiece | TX macro + WCD937x TX + AFE TX port; plug-in input stream | open the AFE TX port, dump PCM (10.8) | medium |
+| Wi-Fi speed, WPA3 | legacy rates in peer assoc [guess]; no SAE | HT/VHT flags in peer assoc; WPA2/3 mixed router (10.9) | medium |
+| Photos, Files | assetsd crash loop, cause unknown | `applog_name=assetsd` (10.10) | medium |
+| Settings storage size | IOMedia lacks `BSD Name`/`Size` | publish them (10.11) | high |
+| Camera | Spectra TFE, same family as QCM2290 CAMSS (under review upstream) | CSID test pattern to memory (10.13) | medium (raw), low (app) |
+| Sensors, GPS | ADSP SSC / QMI LOC; iOS halves solved by Scion | fake accelerometer service (10.14), LOC after 10.7 (10.15) | medium |
+| Passcode, installing apps, USB, backup | Scion software keystore; ldid+uicache; dropbear over our ECM | dropbear job (10.18) | medium / high / high |
+| Apple services, Siri, fingerprint | hacktivated; fingerprint matching runs in a vendor TEE app | none | no |
 
 ## 1. Lines, garbled blocks, black bars in the picture
 
@@ -411,6 +425,273 @@ Leads, by expected gain:
 - Verdict: stay on 16.7.16. A later iOS is a separate project of months, with Scion's tools as the
   starting point, and it would run slower than 16 on this hardware.
 
+## 10. Every remaining "not working" row of the score (research pass 3)
+
+One entry per row of the score table in `ROADMAP-rain.md` that is below 100 and not covered by sections
+1–9. Each entry gives the cause (as far as known), a fix or workaround, a confidence, and the first test.
+**Confidence** means "a try of this is likely to move the row", not "the row will be done".
+Rows already covered: picture quality (1), notifications (2), Bluetooth (3), video (5), Safari (6),
+wallpaper (7), GPU speed (8), newer iOS (9).
+
+### 10.1 Boot and startup: first boot ~15 min, crash loops, old `boot_a`
+
+- **`boot_a` holds a November image** [repo]. Fix: flash the newest tested kernel to `boot_a` once a
+  build passes a RAM boot (`fastboot flash boot_a`; the slot is ours already). Confidence **high**.
+- **15 minutes on the Apple logo** [repo]: the migration fixes from `tools/sweet-root-tweaks.py`
+  (`LastSystemVersion`, purplebuddy, FBLaunchWatchdogExceptions, BKNoWatchdogs) are already in the image, so
+  what is left is first-boot work itself: dyld/LaunchServices/`hfs-grow`, the poster burst and Spotlight.
+  lavender-ios16 (same iOS build) cut its boot by speeding up storage I/O [web]. Workaround: measure
+  first, with the process sampler (0054/0055) at 1-minute intervals and the UFS throughput (one `dd` of the
+  root image read back over ECM). If UFS is slow, the queue depth and the clock of 0069 are the knobs.
+  Confidence **medium** that a measurement finds one dominant hog.
+- **First-boot crash loops**: the surface cap (section 10.2) plus the poster storm (ce041e0). Both have
+  fixes already; test them together on one fresh flash.
+
+### 10.2 CPU, memory, storage: surface memory hits the 1 GB cap on first boot
+
+- Cause [repo]: first boot renders every poster/snapshot at once; 1044 logs the owner of each surface.
+- Fix: boot-arg `sweetsurf_mb` (1020) higher for the first boot only (the pool is 832 MB of GPU memory, so
+  the cap is a bookkeeping limit, raise it to ~1400 and watch 1044's owners). Delete
+  `/var/mobile/Library/PosterBoard` before the first boot if it came from a previous image (lavender's
+  state-assert crash [web]). Confidence **medium**.
+
+### 10.3 Touch: polled every 10 ms
+
+- Cause [repo]: 0992/0996 print "polling every 10 ms"; the NT36525B interrupt (GPIO 80, PORTING row 13) is
+  not used. z3sios (iOS on a Galaxy) found swipe velocity wrong until it polled every 2 ms while a finger
+  is down and gave each sample its own timestamp [web].
+- Fix A (small): 2 ms while any finger is down, 10 ms (or 20 ms) when idle; timestamp each report when it
+  is read, not per batch. Confidence **high**.
+- Fix B (better for battery, section 10.5): TLMM interrupt on GPIO 80, falling edge, as the fog kernel's
+  `nt36525b_spi` driver does [src: r0ddty/kernel_xiaomi_fog `drivers/input/touchscreen/nt36525b_spi`].
+  Confidence **medium** (needs a TLMM interrupt path in our kernel; the charger already uses GPIO 84 the
+  same way on Android).
+
+### 10.4 Stability: crash storms, "Too many corpses", apps freezing on open
+
+- **Corpse storms** [repo]: ReportCrash cannot keep up with a respawn loop and the kernel refuses new
+  corpses; then everything that crashes hangs instead of exiting. Fix: stop the loop at its source
+  (posters: ce041e0; assetsd: 10.10), and as a guard, for test builds, unload the
+  `com.apple.ReportCrash*` jobs in the tweak script for test builds (logs stay on the live log via
+  `applog_name`). Confidence **medium**.
+- **Apps freeze on open** [guess, strong]: CommCenter is removed from the image (`sweet-root-tweaks.py`),
+  and many frameworks make synchronous CoreTelephony XPC calls on the main thread at launch. ios-sweet
+  saw exactly this: Phone blocks forever in `-[VMVoicemailManager fetchAccounts]` without CommCenter [web].
+  Two workarounds:
+  1. Find out first: sample the frozen app's main thread with 0054 (one stack tells whether it waits on
+     `com.apple.commcenter.*`). Confidence **high** that the stack answers it.
+  2. If so, give CommCenter back with no baseband: restore its launchd plist and let it start with no
+     modem. On iPads without cellular CommCenter still runs and answers "no service" [guess]. If it
+     crash-loops, a tiny stand-in that registers `com.apple.commcenter.xpc` and
+     `com.apple.commcenter.coretelephony.xpc` and answers every message with an empty reply unblocks the
+     callers (CoreTelephony treats an error as "no SIM"). Confidence **medium**. This is also the first
+     step of cellular (10.7).
+
+### 10.5 Sleep and battery life
+
+Three independent pieces; do them in this order.
+
+1. **CPU idle** (largest win, nothing visible changes). Today an idle core spins or sits in WFI with the
+   cluster powered. Linux on SM6115 uses PSCI CPU_SUSPEND [src: `arch/arm64/boot/dts/qcom/sm6115.dtsi`]:
+
+   | State | `psci-suspend-param` | entry/exit/min-residency µs |
+   | --- | --- | --- |
+   | Silver core power collapse | `0x40000003` | 290 / 376 / 1182 |
+   | Gold core power collapse | `0x40000003` | 297 / 324 / 1110 |
+   | Cluster 0 sleep 0 / sleep 1 | `0x40000022` / `0x41000044` | 360/421/782, 800/2118/7376 |
+   | Cluster 1 sleep 0 / sleep 1 | `0x40000042` / `0x41000044` | 314/345/660, 640/1654/8094 |
+
+   Fix: in the idle loop (`machine_idle`), call PSCI CPU_SUSPEND (`0xC4000001`, x1 = `0x40000003`,
+   x2 = resume entry, x3 = context) when the next timer is >1.2 ms away, else WFI. Cluster states come
+   later (OS-initiated mode, needs the last core to vote). Scion did the same on the S9 ("sweetc2") [web];
+   0065 already brings cores up through PSCI, so the resume path exists. Confidence **medium**.
+2. **Panel and touch off while locked**: backboardd turns the display off through IOMobileFramebuffer
+   power; answer it with DCS `0x28` (display off) + `0x10` (sleep in), backlight 0, stop touch polling, and
+   the reverse on wake (0984 already has the wake half). Scion does this [web]. Confidence **high**.
+3. **Clocks and rails through RPM**: GPU off when idle (GMU-less A610: drop the GPU clock and GX rail
+   between frames), DDR vote down. `topaz_rpm_write` (0145) is the call. Confidence **medium**.
+
+Measure first and after each step: the SH366101 gauge already gives current (0997), so log mA every 10 s
+with the screen off.
+
+### 10.6 Charging: a PC port stays at 500 mA
+
+- Cause: a PC USB-A port is a "standard downstream port", which by USB 2.0 may only give 500 mA; that is
+  correct, not a bug. But a PC's **USB-C** port often offers 1.5 or 3 A through the Type-C CC lines, and
+  only a Type-C controller can see that.
+- New fact [src: fog kernel `rain.dtsi`]: rain has a **WillSemi WUSB3801** Type-C controller at I²C
+  `0x60` on the same bus as the SMB1351 charger (QUP SE2), interrupt GPIO 93 (an alternative board
+  variant has an ON Semi FUSB303 at `0x21`). Its status register reports the advertised source current.
+- Fix: read WUSB3801 (driver `drivers/usb/typec/wusb3801x/wusb3801x.c` in the fog kernel; also upstream
+  Linux `drivers/usb/typec/wusb3801.c`) and set the SMB1351 input limit to 1500/3000 mA when it reports
+  so. Confidence **medium**. Low priority.
+
+### 10.7 Cellular: SIM, calls, SMS, data (now in scope)
+
+What exists [repo + web]: the modem boots from `modem_a` for Wi-Fi (1015), and QRTR already carries QMI
+for WLAN. topaz-woa (same SoC, Windows) reached **SIM ready and LTE registered** with plain QMI over
+QRTR, and documented the services it used [web, `docs/P9_sim.md`]: DMS (`0x4010` client port), NAS
+(`0x4011`), UIM (`0x4012`), WDS, WDA, DPM. Its data call stopped at WDS START_NETWORK, which is never
+answered until the AP side of the IPA (IP accelerator, v4.2 at `0x5800000`, GSI channels, firmware PAS
+id 15) is set up; without the IPA driver the modem also crashed for them.
+
+Plan, in testable steps:
+
+| Step | Messages (QMI) | Shows | Confidence |
+| --- | --- | --- | --- |
+| 1. SIM | UIM `GET_CARD_STATUS` (0x2F), then `CHANGE_PROVISIONING_SESSION` | card present, ICCID, PIN state | **high** (kernel only, topaz-woa did it) |
+| 2. Network | NAS `GET_SERVING_SYSTEM` (0x24), `GET_SIG_INFO` (0x4F), `SET_SYSTEM_SELECTION_PREFERENCE` | registered, operator, RSSI/RSRP | **high** |
+| 3. SMS | WMS `RAW_READ`/`RAW_SEND`, indications on new message | SMS in/out as PDUs | medium |
+| 4. Data | IPA v4.2 + GSI bring-up (Linux `drivers/net/ipa` supports v4.2 as `qcom,sc7180-ipa`, `data/ipa_data-v4.2.c`: the same IPA version, so its endpoint/GSI tables are the reference [src]), WDA `SET_DATA_FORMAT` (QMAP), DPM `OPEN_PORT`, WDS `BIND_MUX_DATA_PORT` + `START_NETWORK` | `rmnet` packets | medium-low (topaz-woa stuck here) |
+| 5. Voice | VOICE `DIAL_CALL`/`ANSWER_CALL`, call audio as an ADSP voice session (CVP/CVS over APR, the same APR as our speaker) | a call with audio | low; weeks |
+
+iOS side, smallest first:
+
+- **No CommCenter shim at first.** Scion's `scion-celld` [web] shows the cheap path for **data**: a
+  daemon brings up the link, creates the interface (`pdp_ip0`), and publishes it in configd under
+  `State:/Network/Service/<id>/IPv4` and `Setup:`, so apps route over it; a small SpringBoard dylib draws
+  signal bars and the operator name from a sysctl (`kern.hakios.cp.info` in Scion). Confidence
+  **medium** once step 4 works.
+- **Calls and SMS in the Phone and Messages apps** need CommCenter's own XPC protocol (CoreTelephony
+  talks only to CommCenter). There is no public precedent of CommCenter on a non-Apple baseband. Realistic
+  workaround: a stand-in that answers CoreTelephony's queries (SIM present, carrier, registration) from
+  the QMI state, then grow it. Months. Confidence **low**, listed for completeness.
+- Testing needs a SIM tray (spare Redmi 10C trays are sold as parts [guess, not checked]) or another
+  `rain` owner (CONTRIBUTING.md). Steps 1–2 can be written now and tested by anyone with a tray.
+
+### 10.8 Microphone, earpiece, headset
+
+- Facts [repo]: ADSP, AFE and the SoundWire codec already run for the speaker (1003). Rain's codec is
+  the PM6125-side **WCD937x** analog codec with the digital "Bolero" macros in the SoC (RX macro drives the
+  speaker path today).
+- Microphone: the analog mics go WCD937x ADC → SoundWire TX → **TX macro** → AFE port
+  `TX_CODEC_DMA_TX_3` [guess from the Linux sm8250/sm6115 sound cards; the Linux qrb4210-rb2 board
+  (same SoC family) only wires a DMIC through the VA macro, `VA_CODEC_DMA_TX_0`, src]. Work: enable the TX
+  macro clocks, a SoundWire TX master, the WCD937x TX slave ports (ADC1 = main mic, ADC2 = headset mic,
+  ADC3 = second mic), open the AFE TX port at 48 kHz, route it to an ASM read session.
+- iOS side: the RedwoodAudio plug-in needs an input stream (a second `AudioStream` object with
+  direction input). Scion recorded from the mic on iOS 16.5 [web], so the iOS half is proven.
+- Earpiece: on this phone the earpiece is the RX path's EAR output of WCD937x (or the same speaker amp in
+  "receiver mode" on some Redmis [guess]); expose it as a second output in the plug-in.
+- Headset detect: WCD937x MBHC (mic bias + HPH_L comparator) or the jack GPIO.
+- Confidence **medium** for the mic (all pieces known, needs register work), **medium** for the earpiece.
+
+### 10.9 Wi-Fi: WPA2-PSK only, slow, signal bars
+
+- **WPA3**: needs SAE (Dragonfly) in our supplicant; hostap's `src/common/sae.c` is BSD-licensed and
+  self-contained (needs big-number/ECC helpers, which corecrypto in iOS also has). Workaround today:
+  set the router to WPA2/WPA3 mixed mode. Confidence **medium** for the port, **high** for the
+  workaround.
+- **Enterprise (802.1X)**: EAP-PEAP/MSCHAPv2 from hostap; low priority.
+- **Slow** [guess, strong]: if our WMI peer-assoc does not set the HT/VHT flags and rate sets, the
+  firmware stays on legacy 54 Mb/s or less. Fix: fill `WMI_PEER_HT`/`WMI_PEER_VHT` flags, HT caps and MCS
+  sets from the AP's beacon in peer assoc, as Linux ath10k `ath10k_peer_assoc_h_ht/vht` does; check the
+  rate with the firmware's peer stats. Confidence **medium**.
+- **Signal bars empty** [repo]: 1022/1023 already push RSSI; bars come from the Apple80211 link-quality
+  event, which must repeat (every few seconds) not only on join. Confidence **medium**.
+
+### 10.10 Photos and Files
+
+- **Photos** [repo]: assetsd crashed 7 times on the first boot (Z7). ios-sweet also saw a black Photos app
+  with no diagnosis [web]. Likely causes: the photo library database creation needs data protection
+  classes (our stub keystore) or the media analysis/Metal path. Workaround: let assetsd create its
+  library once with its crash logged (`applog_name=assetsd`); if it fails on a keystore class, answer the
+  class with "unlocked" in 0038. Confidence **medium** that the log names the cause.
+- **Files** [no precedent found]: Files is a FileProvider host; with iCloud Drive gone it still shows "On
+  My iPhone". Check `fileproviderd` in the live log; the same CommCenter/keystore causes as 10.4 apply.
+  Confidence **low-medium**.
+
+### 10.11 Settings: wrong storage size, system apps
+
+- z3sios fixed the same "wrong/zero storage" by publishing `BSD Name` and `Size` on the block storage
+  service (IOMedia) so `diskmanagementd`/CacheDelete can match it [web]; ios-sweet saw a crash where
+  `volumeTotalCapacity` was nil [web]. Fix: publish both properties on our UFS IOMedia (`0028`).
+  Confidence **high**.
+
+### 10.12 Keyboard and text input
+
+Typing works; the problem is the lines, which show up most on the keyboard because it redraws small
+regions fast. Same fix as section 1. Nothing keyboard-specific found.
+
+### 10.13 Camera
+
+- New facts [src: fog kernel `techpack/camera`, khaje camera DT]: the camera block on khaje is the
+  **TFE** ("thin front end") variant of Spectra with `tfe_csid` and `top_tpg`, i.e. the same family as
+  QCM2290's Spectra 340. Upstream Linux has no SM6115 CAMSS, but a QCM2290 CAMSS series (2× TFE 340, 2×
+  CSID 340, 2× CSIPHY 2-phase DPHY v2.0.1, test-pattern generators) is under review, and Shikra reuses it
+  as register-compatible [web: LWN 1018052, Shikra EVK series]. That is the register reference.
+- Sensors: Qualcomm's camera stack keeps sensor drivers in user space (CamX "sensor modules"), so the
+  sensor names and their init register lists are not in the kernel tree; they are in the Android
+  vendor partition (`/vendor/lib64/camera/com.qti.sensormodule.*.bin`) of the user's own backup [guess
+  from the CamX layout]. Do not commit them.
+- Plan: (1) CSIPHY + CSID + TFE RDI (raw dump, no ISP) of the TPG pattern: proves the receiver without a
+  sensor; (2) power and init one sensor over CCI (I²C) with the register list from the vendor module;
+  raw Bayer frames to memory; (3) debayer on the GPU (a shader), (4) iOS side through Scion's approach:
+  a dylib in mediaserverd that replaces `+[BWFigCaptureDeviceVendor sharedCaptureDeviceVendor]` and
+  feeds frames as CVPixelBuffers [web]. Confidence **medium** for (1)–(2), **low** for a usable Camera
+  app. Months.
+
+### 10.14 Sensors (rotation, proximity, light)
+
+- Hardware plan in `docs/SENSORS-rain.md` (ADSP SSC, QMI service 400). Unchanged.
+- iOS side is solved elsewhere [web]: Scion publishes an IOHIDEventService on vendor page `0xFF00`
+  (usage 3 accelerometer, 9 gyroscope) and injects `o.dylib` into backboardd to replace
+  `CMDeviceOrientationManager` methods, because the iPhone X normally gets motion from its coprocessor.
+- Workaround to unblock rotation now: a fake accelerometer service driven by a boot-arg or the volume
+  keys, to prove the iOS half before the ADSP half. Confidence **medium**.
+
+### 10.15 Location (GPS)
+
+- Modem side: QMI LOC (service 0x10) over the same QRTR link; `QMI_LOC_START` and position indications
+  (needs step 1–2 of 10.7 first, no SIM needed for GPS itself).
+- iOS side [web]: Scion patched locationd's `CLGnssDeviceFacade::create` to pick `CLGnssDaemonDevice` and
+  feeds it over the `com.apple.gpsd` XPC protobuf, on iOS 16.5 with the same iPhone10,3 identity as ours.
+- Warning [web]: fake positions get cached by locationd; clear its cache after tests.
+- Confidence **medium**.
+
+### 10.16 Fingerprint and passcode security
+
+- Fingerprint: the fog kernel carries FPC1020 and Goodix `gf_spi` drivers, both "TEE" variants [src]:
+  matching runs in a Qualcomm QSEE trusted app, so the CPU never sees templates. Using it needs the
+  vendor trustlet and its Android-side protocol. **No** (not medium); Touch ID also needs the SEP.
+- Passcode / keychain protection: Scion implemented a software keystore [web]: the passcode is
+  stretched with Argon2id, class keys wrapped with RFC 3394 AES key wrap, AppleKeyStore selectors `0x0a`
+  and `0x0b` answered, enabled by boot-arg `keystore_real`. Port to our stub 0038. Confidence **medium**.
+  It also helps 2 (notifications) and 10.10 (data protection classes).
+
+### 10.17 Installing apps
+
+- Today: decrypted IPAs copied into the root image on a PC.
+- Workaround 1 [web: Scion]: `ldid -S` (ad-hoc sign; AMFI is permissive here), copy the `.app` to
+  `/Applications`, run `uicache`. Needs ldid and uicache on the phone (Procursus builds) and a shell
+  (10.18). Confidence **high**.
+- Workaround 2: Sileo with Procursus, as Scion ships; gives a package manager. Confidence **medium**.
+- Workaround 3: an AppSync-Unified-style hook loaded into `installd` (through a wrapper like
+  `bbd_wrap.c`) so `.ipa` files install from Files/SSH. Confidence **medium**.
+
+### 10.18 USB connection to a computer
+
+- We already have a USB CDC-ECM network link (0075–0077). lavender-ios16 runs **dropbear** SSH over USB
+  networking on the same iOS build [web]. Fix: a launchd job for dropbear on the ECM address; then
+  `scp`/`sftp`/`rsync` work from any PC (Linux and macOS have ECM drivers built in; Windows 10+ has an NCM driver but
+  no built-in ECM one [guess, from Microsoft's UsbNcm docs]). Confidence **high**.
+- Finder/iTunes/3uTools want usbmuxd over Apple's own USB protocol. Possible later: lockdownd on TCP
+  62078 over the network link plus `netmuxd`/`usbmuxd2` on the PC with a planted pair record [guess].
+  Confidence **low-medium**.
+
+### 10.19 Updates and backup
+
+- Updates: reflash `userdata` and `boot_a`, or, with SSH (10.18), `rsync` changed files only.
+- Backup: `rsync -a` of `/var/mobile` over SSH, or `tar` piped over SSH. Confidence **high** once SSH works.
+
+### 10.20 Apple ID, iCloud, App Store, push, iMessage, FaceTime, Siri
+
+- Not possible on a hacktivated phone: all need Apple's activation record or FairPlay [web, every
+  hacktivation port]. Local notifications work once section 2 is fixed; apps come from 10.17.
+- Siri and dictation also need the mic (10.8). On-device dictation exists for some languages on iOS 16
+  with a downloaded model, which needs Apple's servers to download [guess]. **No**.
+
+
 ## Sources
 
 - ROCKNIX: https://github.com/ROCKNIX/distribution/pull/3689
@@ -435,3 +716,10 @@ Leads, by expected gain:
 - PosterBoard on the iOS 16 simulator: https://developer.apple.com/forums/thread/711121, https://developer.apple.com/forums/thread/711103
 - ios-sweet issue 5 (Safari blank = no network): https://github.com/albrans1bas-beep/ios-sweet/issues/5
 - Linux `drivers/clk/qcom/clk-smd-rpm.c`, `include/linux/soc/qcom/smd-rpm.h` (BIMC request format)
+- Linux `arch/arm64/boot/dts/qcom/sm6115.dtsi` (idle states), `qrb4210-rb2.dts` (audio card), `drivers/net/ipa/ipa_main.c` (IPA v4.2 = sc7180), `drivers/usb/typec/wusb3801.c` (master, 2026-12-03)
+- Fog/rain Android kernel: https://github.com/r0ddty/kernel_xiaomi_fog (`arch/arm64/boot/dts/vendor/qcom/rain.dtsi`, `techpack/camera`, `drivers/usb/typec/wusb3801x`, `drivers/input/fingerprint`, `drivers/input/touchscreen/nt36525b_spi`); postmarketOS: https://wiki.postmarketos.org/wiki/Xiaomi_Redmi_10C_(xiaomi-fog)
+- QCM2290 CAMSS (Spectra 340, TFE/CSID 340): https://lwn.net/Articles/1018052/; Shikra reusing it: https://lkml.rescloud.iu.edu/hypermail/linux/kernel/2606.1/01366.html
+- MIUI camera for fog (vendor camera blobs): https://awesome.ecosyste.ms/projects/github.com%2Fokineadev%2Fmiui-camera-fog
+- topaz-woa SIM/LTE notes: `docs/P9_sim.md` in that project (QMI over QRTR, IPA blocker)
+- Scion (camera vendor hook, SweetHIDSensors, locationd/gpsd, software keystore, scion-celld, Sileo/ldid/uicache, sweetc2 idle): https://github.com/Scion-Project
+- hostap SAE: https://w1.fi/cgit/hostap/tree/src/common/sae.c; ath10k peer assoc: Linux `drivers/net/wireless/ath/ath10k/mac.c`

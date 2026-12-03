@@ -397,3 +397,27 @@ Sections 5-9 of [docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md). Resear
 - **iOS version:** 16.7.16 is the newest that runs as is (last iPhone X release; 17+ is arm64e). Scion runs
   iOS 27 on ARMv8.0 by rewriting the shared cache (PAC, LSE) and emulating the rest, with A55 cores for FP16/LSE
   work; rain has no core with LSE/FP16 at all. Recommendation: stay on 16.7.16.
+
+## 2026-12-03: research pass 4 (every "not working" row, cellular included)
+
+Section 10 of [docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md): one entry per row of the ROADMAP score
+that sections 1-9 did not cover, each with cause, fix or workaround, confidence and first test. Research only,
+no code changed. New facts (observed in sources, not on the phone):
+
+- **Rain's Android DT** (`rain.dtsi` in r0ddty/kernel_xiaomi_fog): a **WUSB3801 Type-C controller at I²C 0x60**
+  on the charger's bus (alternative FUSB303 at 0x21), IRQ GPIO 93: the way to see a USB-C PC port's 1.5/3 A.
+  SD card detect is GPIO 88.
+- **Camera block is Spectra TFE** (`techpack/camera` has `tfe_hw`, `tfe_csid_hw`, `top_tpg`), the family of
+  QCM2290's CAMSS that is under review upstream: the register reference. Sensor drivers live in the vendor
+  partition (CamX), not the kernel.
+- **Fingerprint** (FPC1020 / Goodix) matches inside a QSEE trusted app: not portable.
+- **CPU idle parameters** from Linux `sm6115.dtsi`: core power collapse `0x40000003` (min residency ~1.1 ms),
+  cluster `0x40000022`/`0x40000042`/`0x41000044`.
+- **IPA v4.2** (needed for cellular data) is the version Linux drives as `qcom,sc7180-ipa`.
+
+Highest-confidence next steps found: flash `boot_a`; 2 ms touch polling while a finger is down; dropbear SSH over
+the existing USB ECM link (file transfer, backup, app installs with ldid + uicache); publish `BSD Name`/`Size` on
+the UFS IOMedia (Settings storage); panel off on lock (DCS 0x28/0x10); sample a freezing app's main thread
+(expected: waiting on CommCenter, which is removed). Cellular: UIM card status and NAS registration over QRTR
+are kernel-only and were done on this SoC by topaz-woa; data needs the IPA. Not possible: Apple services, Siri,
+fingerprint.
