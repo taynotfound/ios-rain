@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Thu, 3 Dec 2026 03:30:00 +0100
+Subject: [PATCH] rain-1045: put each plane's bytes per row where IOSurface reads it
+
+IOSurfaceClientGetBytesPerRowOfPlane (iOS 16, 20H392) loads
+client + 0xe0 + 0x80 * plane = plane block + 0x10 of the lock/lookup
+result. We wrote the stride at + 0x08, which no getter reads, so every
+multi-plane surface (420v video frames) reported 0 bytes per row. The
+other plane fields (width, height, offset, size, bytes per element,
+element width/height) were checked against the getters and match.
+ios-sweet made the same change (0211) for the same H264SW crash
+(mediaserverd, unslid PC 0x1f0f4c914). That the crash is gone is not
+proven yet.
+---
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
+index d462cb8..1b61a7c 100644
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -950,7 +950,9 @@ sweet_surface_fill_result(SweetSurface *s, SweetSurfaceRef *ref, uint8_t *out)
+ 		const struct sweet_surface_plane *pl = &s->planes[i];
+ 		put32(p, 0x00, pl->width);
+ 		put32(p, 0x04, pl->height);
+-		put32(p, 0x08, pl->bytesPerRow);
++		/* rain-1045: IOSurfaceClientGetBytesPerRowOfPlane reads plane +0x10 (client +0xe0 + 0x80*plane);
++		 * +0x08 is read by no getter. With the stride at +0x08 every multi-plane surface said 0. */
++		put32(p, 0x10, pl->bytesPerRow);
+ 		put32(p, 0x0c, pl->offset);
+ 		put32(p, 0x14, pl->size);
+ 		memcpy(p + 0x18, &pl->bytesPerElement, 2);
