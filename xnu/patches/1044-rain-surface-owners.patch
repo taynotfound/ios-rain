@@ -1,0 +1,123 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Thu, 3 Dec 2026 01:50:00 +0100
+Subject: [PATCH] rain-1044: log which processes hold the surface memory
+
+Z7 and T1 (first boots after a flash): surfaces went from 36 MB to over
+800 MB within a minute and stayed at the 1 GB cap; WebKit.GPU (Safari)
+and SpringBoard creates were refused (0xe00002bd): black pages and
+widgets. Each surface now remembers its creating process; the top ten
+owners are logged every 60 s and when a create is refused.
+---
+diff --git a/iokit/Kernel/arm/SweetSurface.cpp b/iokit/Kernel/arm/SweetSurface.cpp
+index dc6b274..bb711b1 100644
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -45,6 +45,7 @@
+ #include <libkern/c++/OSUnserialize.h>
+ #include <libkern/c++/OSSerialize.h>
+ #include <sys/proc.h>
++#include <kern/clock.h>
+ 
+ /* topaz GPU (TopazAdreno.cpp): the GPU pool below 4 GiB */
+ extern "C" uint64_t topaz_gpu_pool_alloc(uint64_t size, void **va);
+@@ -109,6 +110,7 @@ enum {
+ static IOLock       *sweet_surface_lock;
+ static SweetSurface *sweet_surface_table[SWEET_SURFACE_MAX_ID];
+ static uint32_t      sweet_surface_users[SWEET_SURFACE_MAX_ID];
++static char          rain_surface_owner[SWEET_SURFACE_MAX_ID][16];      /* rain-1044: creating process */
+ static uint32_t      sweet_surface_next_id = 1;
+ static uint32_t      sweet_surface_creates_logged;
+ static uint64_t      sweet_surface_wired;       /* bytes of buffer surfaces */
+@@ -357,6 +359,7 @@ sweet_surface_insert_locked(SweetSurface *s)
+ 		if (sweet_surface_table[id] == NULL) {
+ 			s->id = id;
+ 			s->retain();
++			proc_selfname(rain_surface_owner[id], sizeof(rain_surface_owner[id]));
+ 			sweet_surface_table[id] = s;
+ 			sweet_surface_users[id] = 1;
+ 			*(uint64_t *)s->state->getBytesNoCopy() = id;   /* registry id */
+@@ -1201,6 +1204,15 @@ IOSurfaceRootUserClient::create(IOExternalMethodArguments *args)
+ 			    s->planes[i].size);
+ 		}
+ 	}
++	if (ret == kIOReturnNoMemory) {
++		static uint64_t lastOwners;
++		uint64_t now = mach_absolute_time(), ns = 0;
++		absolutetime_to_nanoseconds(now - lastOwners, &ns);
++		if (lastOwners == 0 || ns > 10ull * NSEC_PER_SEC) {
++			lastOwners = now;
++			rain_surface_owners("a create refused");
++		}
++	}
+ 	if (ret != kIOReturnSuccess || sweet_surface_creates_logged < 64 || rain_surflog_match()) {
+ 		char name[32];
+ 		proc_selfname(name, sizeof(name));
+@@ -1802,10 +1814,66 @@ IOSurfaceRootUserClient::getTargetAndTrapForIndex(IOService **targetP, UInt32 in
+ }
+ #endif /* SWEET */
+ 
++/*
++ * rain-1044: which processes made the surfaces in the table, and how much each holds (Z7/T1: 1 GB of
++ * surfaces within a minute of the first boot after a flash, then Safari and SpringBoard refused).
++ * Logged every 60 s and at most every 10 s when a create is refused.
++ */
++static void
++rain_surface_owners(const char *why)
++{
++	struct { char name[16]; uint32_t n; uint64_t bytes, client; } top[24];
++	uint32_t used = 0;
++	uint64_t total = 0;
++
++	bzero(top, sizeof(top));
++	IOLockLock(sweet_surface_lock);
++	for (uint32_t id = 1; id < SWEET_SURFACE_MAX_ID; id++) {
++		SweetSurface *s = sweet_surface_table[id];
++		if (s == NULL) {
++			continue;
++		}
++		uint32_t k;
++		for (k = 0; k < used && strncmp(top[k].name, rain_surface_owner[id], sizeof(top[k].name)) != 0; k++) {
++		}
++		if (k == used) {
++			if (used == sizeof(top) / sizeof(top[0])) {
++				k = used - 1;           /* the rest go into the last row */
++			} else {
++				strlcpy(top[k].name, rain_surface_owner[id], sizeof(top[k].name));
++				used++;
++			}
++		}
++		top[k].n++;
++		top[k].bytes += s->allocSize;
++		top[k].client += s->wrapped ? s->allocSize : 0;
++		total += s->allocSize;
++	}
++	IOLockUnlock(sweet_surface_lock);
++	for (uint32_t i = 0; i < used; i++) {         /* biggest first */
++		for (uint32_t j = i + 1; j < used; j++) {
++			if (top[j].bytes > top[i].bytes) {
++				__typeof__(top[0]) t = top[i];
++				top[i] = top[j];
++				top[j] = t;
++			}
++		}
++	}
++	IOLog("RAIN OWNERS (%s): %llu MB in the table, wired %llu MB\n", why, total >> 20, sweet_surface_wired >> 20);
++	for (uint32_t i = 0; i < used && i < 10; i++) {
++		IOLog("RAIN OWNERS:   %-16s %4u surfaces %5llu MB (%llu MB its own memory)\n", top[i].name, top[i].n,
++		    top[i].bytes >> 20, top[i].client >> 20);
++	}
++}
++
+ /* rain: for the 5 s INTF1 line, to see what holds memory */
+ extern "C" void
+ sweet_surface_stats(uint64_t *wired, uint32_t *live)
+ {
++	static uint32_t calls;
++	if (++calls % 12 == 0) {
++		rain_surface_owners("every 60 s");
++	}
+ 	*wired = sweet_surface_wired;
+ 	*live = SweetSurface::metaClass->getInstanceCount();
+ }
+-- 
