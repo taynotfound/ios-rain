@@ -79,6 +79,7 @@ article.doc { min-width: 0; }
 
 .loading, .err { color: var(--muted); padding: 40px 0; }
 .err { color: var(--bad); }
+.doc h2.day { font-family: var(--mono); color: var(--accent); font-size: 16px; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .gallery figure { margin: 0; }
 .gallery img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; }
@@ -184,6 +185,7 @@ a.tcard p { font-size: 14px; color: var(--muted); margin: 8px 0 0; line-height: 
       <a href="#readme" data-tab="readme">README</a>
       <a href="#roadmap" data-tab="roadmap">Roadmap</a>
       <a href="#porting" data-tab="porting">Porting log</a>
+      <a href="#faq" data-tab="faq">FAQ</a>
       <a href="#photos" data-tab="photos">Photos</a>
     </nav>
     <a class="gh" href="https://github.com/taynotfound/ios-rain">GitHub ↗</a>
@@ -209,17 +211,29 @@ a.tcard p { font-size: 14px; color: var(--muted); margin: 8px 0 0; line-height: 
 const REPO = "taynotfound/ios-rain", BRANCH = "rain";
 const BLOB = `https://github.com/${REPO}/blob/${BRANCH}/`;
 const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
-const DOCS = { readme: "README.md", roadmap: "ROADMAP-rain.md", porting: "PORTING-rain.md" };
+const DOCS = { readme: "README.md", roadmap: "ROADMAP-rain.md", porting: "PORTING-rain.md", faq: "FAQ-rain.md" };
 const FILE_TO_TAB = Object.fromEntries(Object.entries(DOCS).map(([k, v]) => [v, k]));
+// [file, caption, date]; the Photos tab groups them by date, oldest first.
 const PHOTOS = [
-  ["01-shim.jpg", "Boot shim output"], ["02-xnu.jpg", "XNU console"],
-  ["03-apple-logo.jpg", "Apple logo"], ["04-lock-screen.jpg", "First lock screen"],
-  ["05-lock-fit.jpg", "Lock screen fitted to the panel"], ["06-touch-id.jpg", "Touch chip reading its ID"],
-  ["07-touch.jpg", "Testing touch"], ["08-gpu-panic.jpg", "A kernel panic on the way to the GPU"],
-  ["09-home.jpg", "Home screen drawn by the GPU"], ["10-home-desk.jpg", "The phone on the desk"],
-  ["11-home-angle.jpg", "Home screen at an angle"],
-  ["12-home-black-icons.jpg", "Black squares where icons belong (texture table, fixed in T1)"],
-  ["13-home-garbled.jpg", "Garbled widgets and text: the open \"lines\" problem"],
+  ["01-shim.jpg", "Boot shim output", "2026-11-07"], ["14-shim-console.jpg", "The shim's console: CPU, GIC, timers and DDR banks, before any kernel", "2026-11-07"],
+  ["02-xnu.jpg", "XNU console: Apple's kernel on the Snapdragon 680", "2026-11-07"],
+  ["03-apple-logo.jpg", "Apple logo", "2026-11-08"], ["04-lock-screen.jpg", "First lock screen", "2026-11-08"],
+  ["05-lock-fit.jpg", "Lock screen fitted to the panel", "2026-11-08"], ["06-touch-id.jpg", "Touch chip reading its ID", "2026-11-08"],
+  ["16-touch-c11-fw.jpg", "Touch driver C11: firmware uploaded (19 parts), no fingers seen yet", "2026-11-11"],
+  ["17-touch-c12-fingers.jpg", "C12: the driver sees fingers (downs=2, panel 560,1065)", "2026-11-11"],
+  ["18-touch-c13-tracking.jpg", "C13: clean single-finger tracking over 300 frames", "2026-11-11"],
+  ["07-touch.jpg", "Testing touch", "2026-11-11"], ["15-lock-dec31.jpg", "Lock screen before the clock worked (Wednesday, December 31)", "2026-11-11"],
+  ["19-panic-backboardd-unsigned.jpg", "Panic: the unsigned backboardd wrapper is not a platform binary", "2026-11-11"],
+  ["20-panic-managed-page.jpg", "Panic: the GPU pool overlapped kernel RAM (managed page 0x90000000)", "2026-11-11"],
+  ["21-panic-phystokv.jpg", "Panic on the way to the GPU: phystokv_range illegal PA", "2026-11-11"],
+  ["22-panic-phystokv-callers.jpg", "Same panic with its callers printed (patch 0986)", "2026-11-11"],
+  ["08-gpu-panic.jpg", "A kernel panic on the way to the GPU", "2026-11-11"],
+  ["23-home-gpu.jpg", "Home screen drawn by the Adreno GPU", "2026-11-11"], ["24-home-desk-charging.jpg", "On the desk, charging", "2026-11-11"],
+  ["25-home-desk-close.jpg", "Home screen close up", "2026-11-11"], ["09-home.jpg", "Home screen drawn by the GPU", "2026-11-11"],
+  ["10-home-desk.jpg", "The phone on the desk", "2026-11-11"], ["11-home-angle.jpg", "Home screen at an angle", "2026-11-11"],
+  ["26-panic-adsp-pool.jpg", "Panic with adsp=1: the DSP pool sat in kernel RAM at 0xE0000000 (fixed in 0999)", "2026-11-11"],
+  ["12-home-black-icons.jpg", "Apps installed; black squares where icons belong (texture table, fixed in T1)", "2026-12"],
+  ["13-home-garbled.jpg", "Garbled widgets and text: the open \"lines\" problem", "2026-12"],
 ];
 const LABEL = { ok: "Works", wip: "In progress", bad: "Broken", idle: "Not started" };
 
@@ -245,7 +259,7 @@ function slug(s, used) {
 function fixLink(a, tab) {
   const h = a.getAttribute("href");
   if (!h) return;
-  if (h.startsWith("#")) return a.setAttribute("href", `#${tab}/${h.slice(1)}`);
+  if (h.startsWith("#")) return a.setAttribute("href", (DOCS[h.slice(1)] || h === "#photos" || h === "#home") ? h : `#${tab}/${h.slice(1)}`);
   if (/^(https?:|mailto:)/.test(h)) { a.target = "_blank"; a.rel = "noopener"; return; }
   const [path, frag] = h.replace(/^\.\//, "").split("#");
   if (FILE_TO_TAB[path]) a.setAttribute("href", `#${FILE_TO_TAB[path]}${frag ? "/" + frag : ""}`);
@@ -356,6 +370,7 @@ async function renderHome() {
         <div class="btns">
           <a class="btn primary" href="#readme">Read the README</a>
           <a class="btn" href="#porting">Porting log</a>
+          <a class="btn" href="#faq">FAQ</a>
           <a class="btn" href="https://github.com/${REPO}" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
@@ -409,14 +424,15 @@ async function renderHome() {
     ${diffTable ? `<h2>${esc(diffSec.h.textContent)}</h2><p class="sub">Same SoC as the upstream port; these parts are different.</p>${diffTable.outerHTML}` : ""}
 
     <h2>Gallery</h2>
-    <div class="strip">${PHOTOS.slice(-6).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
+    <div class="strip">${["14-shim-console.jpg", "18-touch-c13-tracking.jpg", "21-panic-phystokv.jpg", "23-home-gpu.jpg", "12-home-black-icons.jpg", "13-home-garbled.jpg"].map(f => PHOTOS.find(p => p[0] === f)).filter(Boolean).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
 
     <div class="two" style="margin-top:56px">
       ${fromList ? `<div class="box"><h3 style="margin-top:0">Built on</h3>${fromList.outerHTML}</div>` : ""}
       <div class="box"><h3 style="margin-top:0">Good to know</h3><ul>
         ${warn ? `<li>${esc(warn)}</li>` : ""}
         <li>Security is off, as upstream: permissive AMFI and sandbox, no data protection.</li>
-        <li>iOS is Apple's and is not distributed here.</li>
+        <li>iOS is Apple's and is not distributed here. There is no ROM to download: <a href="#faq">FAQ</a>.</li>
+        <li>Happy to help: ask in public (my server, the Reddit posts), not in Discord DMs, and please don't chase if I'm slow to answer.</li>
         <li><a href="https://www.reddit.com/r/hackios/s/yQx63WDkth" target="_blank" rel="noopener">Reddit post 1</a> · <a href="https://www.reddit.com/r/hackios/s/SAip8cvQVg" target="_blank" rel="noopener">Reddit post 2</a></li>
       </ul></div>
     </div>
@@ -455,8 +471,10 @@ function buildToc(tab, items) {
 
 function renderPhotos() {
   layoutEl.classList.add("wide");
-  docEl.innerHTML = `<h1>Photos</h1><p>From the first shim output to the GPU-drawn home screen. Tap to enlarge.</p><div class="gallery">` +
-    PHOTOS.map(([f, c]) => `<figure><img src="img/${f}" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("") + `</div>`;
+  const days = [...new Set(PHOTOS.map(p => p[2]))];
+  docEl.innerHTML = `<h1>Photos</h1><p>From the first shim output to today, panics included. Tap to enlarge.</p>` + days.map(d =>
+    `<h2 class="day">${esc(d)}</h2><div class="gallery">` + PHOTOS.filter(p => p[2] === d).map(([f, c]) =>
+      `<figure><img src="img/${f}" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join("") + `</div>`).join("");
   buildToc("photos", []);
 }
 
