@@ -185,6 +185,28 @@ def timezone(root):
     os.symlink(target, link)
     print(f'timezone: localtime {old} -> {target}')
 
+def posters(root):
+    """Move the CollectionsPoster/AegirPoster extensions out of the image.
+
+    rain: kernel patch 1013 refuses their exec (they crashed the GPU path), but PosterBoard
+    respawns them for ever: O1 had 462 SIGKILLs in ~5 min, "Too many corpses being created" and a
+    first-boot IOSurface flood. Without the bundles PosterBoard cannot find the extensions at all."""
+    names = {'CollectionsPoster.appex', 'AegirPoster.appex'}
+    aside = os.path.join(root, 'rain-disabled-posters')
+    for top in ('Applications', 'System/Library'):
+        for d, subdirs, _ in os.walk(os.path.join(root, top)):
+            for name in [n for n in subdirs if n in names]:
+                src = os.path.join(d, name)
+                rel = os.path.relpath(src, root)
+                dst = os.path.join(aside, rel.replace('/', '__'))
+                os.makedirs(aside, exist_ok=True)
+                if os.path.lexists(dst):
+                    shutil.rmtree(dst)
+                shutil.move(src, dst)
+                subdirs.remove(name)
+                print(f'posters: moved /{rel} aside')
+
+
 def main():
     if len(sys.argv) != 2 or not os.path.isdir(os.path.join(sys.argv[1], 'System/Library/xpc')):
         sys.exit(__doc__)
@@ -194,6 +216,7 @@ def main():
     activation(root)
     audio(root)
     timezone(root)
+    posters(root)
     merge_pref(root, 'com.apple.migration', {
         'LastSystemVersion': BUILD,
         'DMUserDataDisposition': {'SyntheticDidUpgrade': False, 'buildVersion': BUILD}})
