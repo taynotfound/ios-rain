@@ -54,7 +54,7 @@ want to help, the [roadmap](ROADMAP-rain.md#6-cellular) lists what's needed and 
 
 ## Will you port this to my phone?
 
-**No.** I can only test on the Redmi 10C (`rain`). If you want it on another phone: GLHF, and you're
+**No.** I can only test on the Redmi 10C (`rain`). If you want it on another phone: GLHF (good luck, have fun), and you're
 welcome to do it here in your own branch ([CONTRIBUTING.md](CONTRIBUTING.md)). The [porting log](PORTING-rain.md)
 and [ios-topaz](https://github.com/MakrSas/ios-topaz) show how it was done, but I can't debug a phone I don't have.
 

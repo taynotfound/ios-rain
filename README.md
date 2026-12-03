@@ -7,7 +7,7 @@ As of **2026-11-14** the phone boots into the **iOS home screen** with **touch**
 keys, the **Adreno GPU drawing the interface at 36–49 frames a second**, **sound through the speaker**,
 the **battery level**, **vibration**, the **clock**, **110 GB of storage**, the **brightness slider**, a real **Shut Down** and **Wi-Fi** (Safari loads pages). This is an experiment, not a usable phone OS.
 
-Website: **<https://taynotfound.github.io/ios-rain/>** · Questions (install, SIM, apps, help): [FAQ-rain.md](FAQ-rain.md) · Want to help? [CONTRIBUTING.md](CONTRIBUTING.md)
+Website: **<https://taynotfound.github.io/ios-rain/>** · Questions (install, SIM, apps, help): [FAQ-rain.md](FAQ-rain.md) · Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) · Support it: [Ko-fi](https://ko-fi.com/taygotkofi)
 
 > It installs into the `userdata` partition and so **erases Android's user data**. The kernel image
 > goes into the `boot_a` slot (or is started from RAM with `fastboot boot`); TWRP stays in `boot_b`.
