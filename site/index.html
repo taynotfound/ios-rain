@@ -232,6 +232,10 @@ const PHOTOS = [
   ["25-home-desk-close.jpg", "Home screen close up", "2026-11-11"], ["09-home.jpg", "Home screen drawn by the GPU", "2026-11-11"],
   ["10-home-desk.jpg", "The phone on the desk", "2026-11-11"], ["11-home-angle.jpg", "Home screen at an angle", "2026-11-11"],
   ["26-panic-adsp-pool.jpg", "Panic with adsp=1: the DSP pool sat in kernel RAM at 0xE0000000 (fixed in 0999)", "2026-11-11"],
+  ["27-apple-logo-desk.jpg", "Apple logo, booting on the desk", "2026-11-14"],
+  ["28-safari-google.jpg", "Wi-Fi works: Safari loads Google", "2026-11-14"],
+  ["30-discord-internet.jpg", "Discord in Safari: \"I got internet working\"", "2026-11-14"],
+  ["29-discord-friends.jpg", "Wi-Fi bars and the charging battery in the status bar", "2026-11-14"],
   ["12-home-black-icons.jpg", "Apps installed; black squares where icons belong (texture table, fixed in T1)", "2026-12"],
   ["13-home-garbled.jpg", "Garbled widgets and text: the open \"lines\" problem", "2026-12"],
 ];
@@ -424,7 +428,7 @@ async function renderHome() {
     ${diffTable ? `<h2>${esc(diffSec.h.textContent)}</h2><p class="sub">Same SoC as the upstream port; these parts are different.</p>${diffTable.outerHTML}` : ""}
 
     <h2>Gallery</h2>
-    <div class="strip">${["14-shim-console.jpg", "18-touch-c13-tracking.jpg", "21-panic-phystokv.jpg", "23-home-gpu.jpg", "12-home-black-icons.jpg", "13-home-garbled.jpg"].map(f => PHOTOS.find(p => p[0] === f)).filter(Boolean).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
+    <div class="strip">${["14-shim-console.jpg", "18-touch-c13-tracking.jpg", "21-panic-phystokv.jpg", "23-home-gpu.jpg", "28-safari-google.jpg", "13-home-garbled.jpg"].map(f => PHOTOS.find(p => p[0] === f)).filter(Boolean).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
 
     <div class="two" style="margin-top:56px">
       ${fromList ? `<div class="box"><h3 style="margin-top:0">Built on</h3>${fromList.outerHTML}</div>` : ""}
