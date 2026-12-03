@@ -7,7 +7,7 @@ As of **2026-11-14** the phone boots into the **iOS home screen** with **touch**
 keys, the **Adreno GPU drawing the interface at 36–49 frames a second**, **sound through the speaker**,
 the **battery level**, **vibration**, the **clock**, **110 GB of storage**, the **brightness slider**, a real **Shut Down** and **Wi-Fi** (Safari loads pages). This is an experiment, not a usable phone OS.
 
-Website: **<https://taynotfound.github.io/ios-rain/>**
+Website: **<https://taynotfound.github.io/ios-rain/>** · Questions (install, SIM, apps, help): [FAQ-rain.md](FAQ-rain.md)
 
 > It installs into the `userdata` partition and so **erases Android's user data**. The kernel image
 > goes into the `boot_a` slot (or is started from RAM with `fastboot boot`); TWRP stays in `boot_b`.
@@ -63,6 +63,8 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 ### Next
 
 Test 1040 (video) and the Metal buffer copy (Safari); find the real cause of the black lines without the slow 1033 wait; the notification prompt loop; then Bluetooth and the final kernel in `boot_a`.
+
+Everything still missing, with an honest overall percentage: [ROADMAP-rain.md](ROADMAP-rain.md).
 
 Security is off, as upstream: permissive AMFI and sandbox, no data protection.
 
@@ -131,5 +133,7 @@ Not in git: Apple's IPSW and root image, Xiaomi's firmware files (touch, GPU, am
 | `site/` | The project website (GitHub Pages, `.github/workflows/pages.yml`) |
 | `build-rain/` | Redmi 10C build and boot scripts, device trees, touch-probe working copies |
 | `PORTING-rain.md` | Redmi 10C porting log |
+| `FAQ-rain.md` | Answers to common questions, also shown on the website |
+| `ROADMAP-rain.md` | What is left to port, and the weighted progress score the website shows |
 | `docs/UPSTREAM-topaz.md`, `NOTES.md` | Upstream documentation (Redmi Note 12 4G, Redmi Note 10 Pro) |
 | `docs/UPSTREAM-topaz-RECOVERY.md` | Upstream's recovery runbook. **Redmi Note 12 only, do not run it on a Redmi 10C** |
