@@ -58,7 +58,8 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 | Video (YouTube) | **Crashes:** mediaserverd throws `-[__NSCFNumber objectForKey:]` on every frame because the display published `DisplayPipePlaneBaseAlignment` as a number; CoreMedia wants dictionaries. Fixed in 1040 (built, not yet tested) |
 | Notifications | **Broken:** the "Allow notifications" prompt returns endlessly, whatever the answer. The notification server runs inside SpringBoard; cause unknown |
 | Wallpaper | Works: the chosen wallpaper is kept across reboots |
-| Cellular, Bluetooth, camera, sensors | Not started (sensors: [docs/SENSORS-rain.md](docs/SENSORS-rain.md)) |
+| Bluetooth, camera, sensors | Not started (sensors: [docs/SENSORS-rain.md](docs/SENSORS-rain.md)) |
+| Cellular | Not started, and won't be: this phone has lost its SIM tray, so nothing cellular can be tested ([FAQ](FAQ-rain.md#does-the-sim-work-calls-sms-mobile-data)) |
 
 ### Next
 

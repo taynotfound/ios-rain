@@ -47,10 +47,16 @@ first. Check that `fastboot devices` lists the phone before asking Claude to fla
 
 ## Does the SIM work? Calls, SMS, mobile data?
 
-**No.** Cellular isn't started, and I can't test it: my phone has lost its SIM tray. The modem chip
-already boots (Wi-Fi runs through it), but iOS has no idea how to talk to a Qualcomm modem. It needs
-SIM, network, data, SMS and call services written from scratch, plus a stand-in for Apple's baseband
-side. SIM recognition will not "just work". It is the biggest item on the [roadmap](ROADMAP-rain.md#6-cellular).
+**No, and it never will on my phone.** I lost the SIM tray and I'm not getting a new one, so I can't
+test anything cellular. It would also be huge work: iOS doesn't know how to talk to a Qualcomm modem, so
+SIM, network, data, SMS and call services would have to be written from scratch. If you have a tray and
+want to try, the [roadmap](ROADMAP-rain.md#6-cellular-will-not-be-done) lists what's needed.
+
+## Will you port this to my phone?
+
+**No.** This is the Redmi 10C (`rain`) only. If you want it on another phone: GLHF. The
+[porting log](PORTING-rain.md) and [ios-topaz](https://github.com/MakrSas/ios-topaz) show how it was done,
+but please don't ask me to debug a different device.
 
 ## Does charging work?
 
@@ -72,9 +78,10 @@ If you have a decrypted `.ipa`, probably: they install the same way as any other
 
 ## Can I use it as my daily phone?
 
-**No.** Honest estimate: about [38 % of a daily phone](ROADMAP-rain.md#the-honest-number). It boots,
-draws the interface, takes touch, plays sound and joins Wi-Fi, but there are no calls, no camera, no
-Bluetooth, no microphone and no sleep, and the picture glitches.
+**No.** Honest estimate: about [24 % of a daily phone](ROADMAP-rain.md#the-honest-number), and never
+more than about 79 %: there will be no cellular, and no iCloud, App Store or iMessage. It boots, draws the
+interface, takes touch, plays sound and joins Wi-Fi, but there's no camera, Bluetooth, microphone or
+sleep, and the picture glitches.
 
 ## Camera, touchscreen, sound, headphone jack?
 

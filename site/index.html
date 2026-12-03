@@ -56,6 +56,8 @@ article.doc { min-width: 0; }
 .doc li { margin: 4px 0; }
 .doc blockquote { margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--warn); background: #1a1712; border-radius: 0 8px 8px 0; }
 .doc blockquote p { margin: 4px 0; color: #e8dcc2; }
+.doc :not(pre) > code { overflow-wrap: anywhere; }
+.doc a { overflow-wrap: anywhere; }
 .doc code { font-family: var(--mono); font-size: .88em; background: var(--code); padding: 1px 5px; border-radius: 5px; color: #d6e6ea; }
 .doc pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
 .doc pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
@@ -173,6 +175,68 @@ a.tcard:hover { text-decoration: none; border-color: #2e4046; }
 a.tcard .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #233036; color: var(--accent); font-size: 13px; font-weight: 700; margin-right: 8px; }
 a.tcard p { font-size: 14px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
 @media (max-width: 880px) { .score { grid-template-columns: 1fr; justify-items: center; } .bars { width: 100%; } .bars .row { grid-template-columns: 120px minmax(0,1fr) 40px; } }
+
+/* Collapsible doc sections */
+details.sec { border-bottom: 1px solid var(--line); }
+details.sec > summary { list-style: none; cursor: pointer; padding: 14px 28px 14px 0; position: relative; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: "+"; position: absolute; right: 4px; top: 14px; font-size: 22px; color: var(--muted); line-height: 1; }
+details.sec[open] > summary::after { content: "–"; }
+details.sec > summary h2 { margin: 0; padding: 0; border: 0; font-size: 20px; }
+details.sec > summary .hint { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+details.sec[open] > summary .hint { display: none; }
+details.sec > .body { padding-bottom: 20px; }
+.doc .sub { color: var(--muted); font-size: 14px; }
+button.lnk { background: none; border: 0; padding: 0; color: var(--link); font: inherit; cursor: pointer; }
+/* Long table cells: clamped, tap to open */
+.doc td.long { cursor: pointer; }
+.doc td.long:not(.open) .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+/* Score groups */
+.ring { background: conic-gradient(var(--accent) calc(var(--p) * 1%), #233036 0 calc(var(--m) * 1%), #3a1a17 0) !important; }
+.ring .max { font-size: 12px; color: var(--bad); margin-top: 2px; }
+.groups { display: grid; gap: 14px; min-width: 0; width: 100%; }
+.grp .gh { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; margin-bottom: 6px; }
+.grp .gh span { color: var(--muted); font-weight: 400; }
+.grp.ok .gh { color: var(--accent); } .grp.wip .gh { color: var(--warn); } .grp.bad .gh { color: var(--muted); } .grp.never .gh { color: var(--bad); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #182327; border: 1px solid var(--line); color: #cdd7da; }
+.sp i { font-style: normal; color: var(--warn); font-family: var(--mono); font-size: 12px; }
+.grp.never .sp { background: #22140f; border-color: #3a1f17; color: #e6b3a8; }
+details.why summary { cursor: pointer; color: var(--link); font-size: 14px; }
+.wrow { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.wrow .v { float: right; font-family: var(--mono); color: var(--muted); }
+.wrow p { margin: 2px 0 0; color: var(--muted); }
+
+@media (max-width: 700px) {
+  body { font-size: 15.5px; }
+  .bar { flex-wrap: wrap; height: auto; padding: 8px 14px 0; gap: 0 12px; }
+  .brand { line-height: 32px; }
+  nav.tabs { order: 3; flex-basis: 100%; margin: 0 -14px; padding: 4px 10px 8px; scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs a { padding: 5px 10px; font-size: 14px; }
+  html { scroll-padding-top: 100px; }
+  .layout { padding: 12px 14px 48px; }
+  .doc h1 { font-size: 24px; }
+  details.sec > summary h2 { font-size: 18px; }
+  /* Tables become stacked cards */
+  .tw { border: 0; overflow: visible; }
+  .doc table, .doc tbody, .doc tr, .doc td { display: block; width: 100%; }
+  .doc thead { display: none; }
+  .doc tr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+  .doc td { border: 0; padding: 3px 0; white-space: normal !important; }
+  .doc td::before { content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .doc td[data-label=""]::before { display: none; }
+  .doc td:first-child::before { display: none; }
+  .doc td:first-child { font-size: 15px; }
+  .doc td.ok, .doc td.wip, .doc td.bad, .doc td.idle { box-shadow: none; padding-left: 10px; border-left: 3px solid var(--line); }
+  .doc td.ok { border-left-color: var(--accent); } .doc td.wip { border-left-color: var(--warn); } .doc td.bad { border-left-color: var(--bad); }
+  .doc tbody tr:hover { background: var(--panel); }
+  .hero h1 { font-size: 30px; } .hero .lede { font-size: 16px; }
+  .home h2 { margin-top: 40px; font-size: 21px; }
+  .ring { width: 160px; height: 160px; } .ring > div { width: 126px; height: 126px; } .ring b { font-size: 36px; }
+  .strip { grid-template-columns: repeat(3, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -306,13 +370,19 @@ async function getDoc(tab) {
   if (parsed[tab]) return parsed[tab];
   const md = await fetchDoc(DOCS[tab]);
   const el = document.createElement("div");
-  el.innerHTML = marked.parse(md, { gfm: true });
+  // A blank line between two table rows ends a table in markdown; join them so it stays one table.
+  el.innerHTML = marked.parse(md.replace(/(\n\|[^\n]*\|)[ \t]*\n(?:[ \t]*\n)+(?=\|[^\n]*\|\n)/g, "$1\n"), { gfm: true });
   const used = new Set();
   el.querySelectorAll("h1,h2,h3").forEach(h => { h.id = slug(h.textContent, used); });
   el.querySelectorAll("a[href]").forEach(a => fixLink(a, tab));
   el.querySelectorAll("img[src]").forEach(i => { const s = i.getAttribute("src"); if (!/^(https?:|data:)/.test(s)) { const r = s.replace(/^\.\//, ""); i.src = r.startsWith("site/") ? r.slice(5) : RAW + r; } });
   el.querySelectorAll("table").forEach(t => {
     const w = document.createElement("div"); w.className = "tw"; t.replaceWith(w); w.appendChild(t);
+    const heads = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => {
+      td.dataset.label = heads[i] || "";
+      if (td.textContent.length > 220) { td.classList.add("long"); td.innerHTML = `<div class="clamp">${td.innerHTML}</div>`; }
+    }));
     if (/^state$/i.test(t.querySelector("th:nth-child(2)")?.textContent.trim() || ""))
       t.querySelectorAll("tbody td:nth-child(2)").forEach(td => td.classList.add(stateOf(td.textContent)));
   });
@@ -345,11 +415,17 @@ async function renderHome() {
 
   // Weighted score table in ROADMAP-rain.md: Area | Weight | Done (0-100) | Why
   const scoreRows = M ? [...(findSection(M, "H2", /^score/i)?.nodes.find(n => n.classList?.contains("tw"))?.querySelectorAll("tbody tr") || [])]
-    .map(tr => { const c = [...tr.children].map(td => td.textContent.trim()); return { area: c[0], w: parseFloat(c[1]) || 0, done: parseFloat(c[2]) || 0, why: c[3] || "" }; })
+    .map(tr => { const c = [...tr.children].map(td => td.textContent.trim()); return { area: c[0], w: parseFloat(c[1]) || 0, done: parseFloat(c[2]) || 0, why: c[3] || "", never: /^never\s*:/i.test(c[3] || "") }; })
     .filter(r => r.w > 0) : [];
   const wSum = scoreRows.reduce((a, r) => a + r.w, 0);
   const pct = wSum ? Math.round(scoreRows.reduce((a, r) => a + r.w * r.done, 0) / wSum) : null;
-  const honest = M?.querySelector("h2 + p strong")?.textContent || "";
+  const maxPct = wSum ? Math.round(scoreRows.filter(r => !r.never).reduce((a, r) => a + r.w, 0) / wSum * 100) : 100;
+  const groups = [
+    ["ok", "Works", r => !r.never && r.done >= 80],
+    ["wip", "Half done", r => !r.never && r.done > 0 && r.done < 80],
+    ["bad", "Missing", r => !r.never && r.done === 0],
+    ["never", "Never on this phone", r => r.never],
+  ].map(([k, name, f]) => [k, name, scoreRows.filter(f).sort((a, b) => b.w - a.w)]);
   const todo = M ? sections(M, "H3").filter(s => /^\d+\./.test(s.h.textContent.trim())) : [];
 
   const title = R.querySelector("h1")?.textContent.replace(/\(`?rain`?\)|\(rain\)/, "").trim() || "iOS 16 on the Redmi 10C";
@@ -404,33 +480,19 @@ async function renderHome() {
     </section>
 
     ${pct !== null ? `<h2>Honest progress</h2>
-    <p class="sub">Weighted by how much each part matters on a daily phone. Built-but-untested fixes count as zero. From <a href="#roadmap">ROADMAP-rain.md</a>.</p>
+    <p class="sub">${scoreRows.length} areas, weighted by how much each matters on a daily phone. Untested fixes count as zero.</p>
     <div class="score">
-      <div class="ring" style="--p:${pct}"><div><b>${pct}%</b><span>of a daily phone</span></div></div>
-      <div class="bars">${scoreRows.slice().sort((a, b) => b.w - a.w).map(r => `
-        <div class="row" title="${esc(r.why)}"><span class="a">${esc(r.area)}</span>
-          <span class="track"><i class="${r.done >= 80 ? "ok" : r.done > 0 ? "wip" : "bad"}" style="width:${r.done}%"></i></span>
-          <span class="v">${r.done}%</span></div>`).join("")}
+      <div class="ring" style="--p:${pct};--m:${maxPct}"><div><b>${pct}%</b><span>of a daily phone</span><span class="max">max ever ~${maxPct}%</span></div></div>
+      <div class="groups">${groups.filter(g => g[2].length).map(([k, name, rs]) => `
+        <div class="grp ${k}"><div class="gh">${name} <span>${rs.length}</span></div>
+          <div class="pills">${rs.map(r => `<span class="sp" title="${esc(r.why)}">${esc(r.area)}${k === "wip" ? ` <i>${r.done}%</i>` : ""}</span>`).join("")}</div></div>`).join("")}
+        <details class="why"><summary>Why each number</summary>${scoreRows.map(r => `
+          <div class="wrow"><b>${esc(r.area)}</b> <span class="v">${r.never ? "never" : r.done + "%"}</span><p>${esc(r.why)}</p></div>`).join("")}
+        <p><a href="#roadmap/score">Full table in the roadmap →</a></p></details>
       </div>
-    </div>
-    ${honest ? `<p class="sub" style="margin-top:14px">${esc(honest)} The README's own table says ${counts.ok} of ${items.length} areas work; the weighted view is stricter.</p>` : ""}` : ""}
+    </div>` : ""}
 
-    <h2>README state table</h2>
-    <div class="stats">
-      ${["ok", "wip", "bad", "idle"].map(k => `<div class="stat ${k}"><div class="n">${counts[k]}</div><div class="l">${LABEL[k]}</div></div>`).join("")}
-    </div>
-    <div class="meter" title="${items.length} areas">${["ok", "wip", "bad", "idle"].map(k => counts[k] ? `<i class="${k}" style="flex:${counts[k] / total}"></i>` : "").join("")}</div>
-
-    ${nextText ? `<h2>Up next</h2><div class="next"><div class="k">From the README</div><p>${nextText.innerHTML}</p></div>` : ""}
-
-    <h2>Status by area</h2>
-    <p class="sub">${items.length} areas from the state table in the README. Tap a card for the full note.</p>
-    <div class="grid">${items.sort((a, b) => order[a.st] - order[b.st]).map(i => `
-      <details class="card ${i.st}"><summary>
-        <div class="h"><span class="area">${esc(i.area)}</span><span class="tag ${i.st}">${esc(i.word)}</span></div>
-        <p class="s">${esc(i.summary)}</p><div class="more">Details</div></summary>
-        <div class="full doc"><p>${i.html}</p></div>
-      </details>`).join("")}</div>
+    ${nextText ? `<h2>Up next</h2><div class="next"><p>${nextText.innerHTML}</p></div>` : ""}
 
     ${todo.length ? `<h2>Still to port</h2><p class="sub">From <a href="#roadmap">ROADMAP-rain.md</a>, roughly in order.</p>
     <div class="grid todo">${todo.map(s => {
@@ -440,14 +502,12 @@ async function renderHome() {
     }).join("")}</div>` : ""}
 
     ${log.length ? `<h2>Latest from the porting log</h2><p class="sub">The newest dated entries in PORTING-rain.md.</p>
-    <ol class="timeline">${log.slice(0, 5).map(({ s, m }) => {
+    <ol class="timeline">${log.slice(0, 3).map(({ s, m }) => {
       const p = s.nodes.find(n => /^(P|UL)$/.test(n.tagName) && n.textContent.trim().length > 80 && !/:$/.test(n.textContent.trim())) || s.nodes.find(n => n.tagName === "P");
       return `<li><time>${esc(m[1])}</time><h3><a href="#porting/${s.h.id}">${esc(m[2] || s.h.textContent)}</a></h3>
         <p>${p ? esc(firstSentence(p.textContent, 260)) : ""}</p></li>`;
     }).join("")}</ol>
     <a class="btn" href="#porting">Full porting log →</a>` : ""}
-
-    ${diffTable ? `<h2>${esc(diffSec.h.textContent)}</h2><p class="sub">Same SoC as the upstream port; these parts are different.</p>${diffTable.outerHTML}` : ""}
 
     <h2>Gallery</h2>
     <div class="strip">${["14-shim-console.jpg", "18-touch-c13-tracking.jpg", "21-panic-phystokv.jpg", "23-home-gpu.jpg", "28-safari-google.jpg", "13-home-garbled.jpg"].map(f => PHOTOS.find(p => p[0] === f)).filter(Boolean).map(([f, c]) => `<a href="#photos"><img src="img/${f}" alt="${esc(c)}" loading="lazy"></a>`).join("")}</div>
@@ -467,17 +527,46 @@ async function renderHome() {
 }
 
 /* ---------- Doc tabs ---------- */
+// Each h2 becomes a collapsible section with a one-line preview, so a long doc reads as a list.
 async function renderDoc(tab) {
   layoutEl.classList.remove("wide");
   docEl.innerHTML = `<p class="loading">Loading ${DOCS[tab]}…</p>`;
   const { el } = await getDoc(tab);
-  docEl.innerHTML = `<p class="meta">Rendered live from <a href="${BLOB + DOCS[tab]}" target="_blank" rel="noopener">${DOCS[tab]}</a></p>` + el.innerHTML;
+  const src = el.cloneNode(true), intro = [], secs = [];
+  let cur = null;
+  for (const n of [...src.children]) {
+    if (n.tagName === "H2") secs.push(cur = { h: n, nodes: [] });
+    else (cur ? cur.nodes : intro).push(n);
+  }
+  const dated = sx => /^\d{4}-\d{2}-\d{2}/.test(sx.h.textContent);
+  if (tab === "porting") secs.sort((x, y) => (dated(y) - dated(x)) || (dated(x) ? y.h.textContent.slice(0, 10).localeCompare(x.h.textContent.slice(0, 10)) || secs.indexOf(y) - secs.indexOf(x) : 0));
+  docEl.innerHTML = `<p class="meta">Rendered live from <a href="${BLOB + DOCS[tab]}" target="_blank" rel="noopener">${DOCS[tab]}</a>
+    · <button class="lnk" id="openall">Open all</button></p>`;
+  intro.forEach(n => docEl.appendChild(n));
+  if (tab === "porting") docEl.insertAdjacentHTML("beforeend", `<p class="sub">Newest entries first. Tap a section to open it.</p>`);
+  secs.forEach((sx, i) => {
+    const d = document.createElement("details"); d.className = "sec";
+    if (secs.length < 4) d.open = true;
+    const sum = document.createElement("summary");
+    const first = sx.nodes.find(n => /^(P|UL|OL)$/.test(n.tagName) && n.textContent.trim().length > 30);
+    const tw = sx.nodes.find(n => n.classList?.contains("tw"));
+    const hint = first ? firstSentence(first.textContent, 140) : tw ? `Table, ${tw.querySelectorAll("tbody tr").length} rows` : "";
+    sum.appendChild(sx.h);
+    if (hint) sum.insertAdjacentHTML("beforeend", `<span class="hint">${esc(hint)}</span>`);
+    d.appendChild(sum);
+    const body = document.createElement("div"); body.className = "body";
+    sx.nodes.forEach(n => body.appendChild(n));
+    d.appendChild(body); docEl.appendChild(d);
+  });
   const toc = [];
   docEl.querySelectorAll("h2,h3").forEach(h => {
     toc.push([h.tagName === "H2" ? 2 : 3, h.id, h.textContent]);
-    const a = document.createElement("a"); a.className = "anchor"; a.href = `#${tab}/${h.id}`; a.textContent = "#"; h.appendChild(a);
+    if (h.tagName === "H3") { const a = document.createElement("a"); a.className = "anchor"; a.href = `#${tab}/${h.id}`; a.textContent = "#"; h.appendChild(a); }
   });
-  buildToc(tab, toc);
+  buildToc(tab, toc.filter(t => t[0] === 2 || toc.length < 40));
+  const all = $("#openall"), ds = [...docEl.querySelectorAll("details.sec")];
+  const sync = () => all.textContent = ds.every(d => d.open) ? "Close all" : "Open all";
+  if (!ds.length) all.remove(); else { sync(); ds.forEach(d => d.addEventListener("toggle", sync)); all.onclick = () => { const o = !ds.every(d => d.open); ds.forEach(d => d.open = o); }; }
 }
 
 function buildToc(tab, items) {
@@ -515,7 +604,7 @@ async function route() {
     if (current !== tab) return;
   }
   const el = anchor && document.getElementById(decodeURIComponent(anchor));
-  if (el) el.scrollIntoView(); else if (!anchor) window.scrollTo(0, 0);
+  if (el) { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView(); } else if (!anchor) window.scrollTo(0, 0);
 }
 
 window.addEventListener("hashchange", route);
@@ -526,6 +615,7 @@ tocEl.addEventListener("click", e => { if (e.target.tagName === "A" && matchMedi
 const lb = $("#lightbox");
 docEl.addEventListener("click", e => { if (e.target.matches(".gallery img")) { lb.querySelector("img").src = e.target.src; lb.classList.add("on"); } });
 lb.addEventListener("click", () => lb.classList.remove("on"));
+docEl.addEventListener("click", e => { const td = e.target.closest("td.long"); if (td && !e.target.closest("a")) td.classList.toggle("open"); });
 const toTop = $("#totop");
 addEventListener("scroll", () => toTop.classList.toggle("on", scrollY > 600), { passive: true });
 toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));

@@ -6,46 +6,56 @@ overall percentage from it.
 
 ## The honest number
 
-**About 38 % of a phone you could use every day.**
+**About 24 % of a phone you could use every day. At most about 79 % is ever possible.**
 
-The README's state table looks better (18 of 23 areas "work"), but it counts a working clock
-the same as cellular, and several "works" rows have open problems. The score below weights each area
-by how much it matters on a daily phone and gives partial credit only for what has been seen working
-on the phone itself. Patches that are built but untested count as 0.
+The score counts 28 areas, weighted by how much each matters on a daily phone. Credit is given only for what
+has been seen working on the phone itself; patches that are built but not tested count as 0.
+Rows marked **Never** cannot be done on this phone, so they count against the total forever:
 
-What already stands is the hard foundation: Apple's kernel runs on a Snapdragon, the iOS interface is
-drawn by the Adreno GPU, and touch, sound, Wi-Fi and the battery work. What is missing is most of
-what makes it a *phone*: cellular, camera, Bluetooth, the microphone, sensors, sleep, and a picture
-without glitches.
+- **Cellular.** The phone's SIM tray is lost and won't be replaced, so nothing cellular can be tested.
+- **Apple services.** The phone is "hacktivated" (marked activated without Apple's activation record),
+  and FairPlay is removed. That rules out iCloud, the App Store, push notifications, iMessage, FaceTime
+  and Apple Pay, the same as on every other hacktivated device.
+- **Updates and backup.** Apple's updates and iCloud backup are not available either.
 
 <img src="site/img/12-home-black-icons.jpg" alt="Home screen with black squares where some app icons should be" width="300"> <img src="site/img/13-home-garbled.jpg" alt="Home screen with garbled widget text and corrupted icons" width="300">
 
-*Left: black squares where icons belong (redwood-gl texture table, fixed in T1). Right: garbled widgets
-and text, the open "black lines" problem.*
+*Left: black squares where icons belong (fixed in T1). Right: garbled widgets and text, the open "lines" problem.*
 
 ## Score
 
 | Area | Weight | Done | Why |
 | --- | --- | --- | --- |
-| Boot, CPU, memory, storage | 10 | 85 | Boots alone from `boot_a` on 4 cores, 2.5 GiB, 110 GB. `boot_a` still holds a November image; first boots after a flash take ~15 min and sometimes crash |
-| Display and GPU | 15 | 55 | Adreno draws iOS at 36–51 fps and Metal passes its tests, but black/garbled lines appear in almost every session and the cause is still unknown |
-| Touch and buttons | 6 | 95 | Works, survives lock/unlock |
-| Audio | 6 | 45 | Speaker works. Microphone, headphone jack and earpiece not started |
-| Wi-Fi | 8 | 70 | Joins WPA2 networks, Safari loads. WPA2-PSK only, slow, bars sometimes empty |
-| Cellular (SIM, calls, SMS, data) | 14 | 0 | Modem firmware boots (for Wi-Fi), nothing else. Needs QMI services and an iOS baseband stand-in (CommCenter) |
-| Bluetooth | 5 | 0 | Not started; plan in [docs/CONNECTIVITY-rain.md](docs/CONNECTIVITY-rain.md) |
-| Camera | 8 | 0 | Not started |
-| Sensors (accelerometer, proximity, light) | 4 | 0 | Probe patch 1005 only; plan in [docs/SENSORS-rain.md](docs/SENSORS-rain.md) |
-| Battery and power | 8 | 40 | Percentage, charging and shutdown work. No sleep or standby; battery life unknown |
-| Apps and system services | 12 | 35 | Home, Settings and some apps (Discord, YouTube UI) run. Safari pages, video playback, notifications, Photos and Files are broken |
-| Stability | 4 | 30 | Hangs after crash storms (O1), first-boot crash loops, no long run without a freeze recorded |
-| Fingerprint | 2 | 0 | Not started |
-| Location (GPS) | 2 | 0 | Not started; comes from the modem |
+| Boot and startup | 6 | 60 | Boots alone from `boot_a`, but that slot still holds a November image. First boot after a flash takes ~15 min and sometimes crash-loops |
+| CPU, memory, storage | 4 | 90 | 4 cores, 2.5 GiB, 110 GB. Surface memory hits its 1 GB cap on first boot |
+| Picture quality | 8 | 30 | Black/garbled lines in almost every session; cause unknown (0 of 4515 frames changed while shown). Letterboxed iPhone X canvas |
+| GPU speed and Metal | 4 | 60 | 36–51 fps, Metal tests pass. Software rendering paths in Safari and video |
+| Touch and buttons | 5 | 80 | Works and survives lock/unlock. Polled every 10 ms, so swipes may feel off (another port needed 2 ms) |
+| Stability | 5 | 20 | Hangs after crash storms, apps that freeze on open, first-boot crash loops, no long run without a freeze |
+| Sleep and battery life | 7 | 5 | Never sleeps: no CPU idle, no suspend, display and GPU stay powered. Drain not measured |
+| Battery and charging | 3 | 80 | Percentage, charging and shutdown work |
+| Cellular (SIM, calls, SMS, data) | 14 | 0 | Never: SIM tray lost, no plan to replace it, so it can't be tested |
+| Speaker and vibration | 3 | 85 | Both work |
+| Microphone, earpiece, headset | 4 | 0 | Not started |
+| Wi-Fi | 5 | 55 | WPA2-PSK only, slow, signal bars sometimes empty |
+| Bluetooth | 5 | 0 | Not started; bluetoothd expects a Broadcom chip |
+| Camera | 6 | 0 | Not started; largest unknown (Qualcomm ISP vs. Apple's camera stack) |
+| Sensors (rotation, proximity, light) | 3 | 0 | Probe patch only; behind the ADSP sensor hub |
+| Location (GPS) | 2 | 0 | Not started; goes through the modem |
+| Fingerprint and passcode security | 2 | 0 | No Secure Enclave: no Touch ID, no real keychain protection |
+| Apple ID, iCloud, App Store, push, iMessage, FaceTime | 10 | 0 | Never: hacktivated, no FairPlay |
+| Installing apps | 4 | 20 | Only decrypted apps copied into the root image on a PC |
+| Safari and web | 4 | 25 | Pages load, but WebContent restarts and pages often stay blank |
+| Video and media playback | 3 | 0 | Crashes in the H.264 decoder; fix 1045 untested |
+| Notifications | 3 | 0 | Permission prompt loops (AppleKeyStore selectors 8 and 32 missing) |
+| Photos and Files | 2 | 0 | Reported broken, not investigated |
+| Home screen, Settings, system apps | 3 | 60 | Run, with the picture problems above. Settings may show the wrong storage size (seen on other ports) |
+| Keyboard and text input | 3 | 50 | Typing works, but the keyboard is where the lines show up most |
+| Siri and dictation | 2 | 0 | Needs the microphone first; Apple's servers may refuse a hacktivated phone |
+| USB connection to a computer | 2 | 5 | Only the kernel live log. No Finder/iTunes sync or file transfer |
+| Updates and backup | 2 | 0 | Never: no Apple updates or iCloud backup; reflashing is the only update path |
 
-Weighted total: 39.35 of 104 points, **38 %**.
-
-Not scored: security (SEP, data protection, sandbox) is off on purpose, as upstream; NFC (region
-dependent) and FM radio are niche.
+Not scored: NFC (region dependent) and FM radio are niche.
 
 ## What needs to be ported
 
@@ -90,9 +100,10 @@ a FastRPC file server, a QMI client for service 400 and an IOHIDEventService. Mo
 no compass in this phone, so AR and gyro games cannot work on it under any OS. Proximity matters for calls
 (screen off at the ear).
 
-### 6. Cellular
+### 6. Cellular (will not be done)
 
-The biggest missing piece. The modem DSP already boots for Wi-Fi. Still needed: QMI services (UIM for the
+The SIM tray of this phone is lost and won't be replaced, so cellular can't be tested here. If someone
+with a tray wants to try, this is the work: The modem DSP already boots for Wi-Fi. Still needed: QMI services (UIM for the
 SIM, NAS for the network, WDS for data, voice and SMS), an audio path for calls through the ADSP, and on the
 iOS side something that stands in for Apple's baseband interface so CommCenter sees a SIM and a network.
 iOS was never written for a Qualcomm modem on a non-Apple phone; expect months. topaz-woa has SIM/LTE
