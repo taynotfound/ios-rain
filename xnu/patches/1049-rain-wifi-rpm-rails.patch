@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 17:00:00 +0100
+Subject: [PATCH] rain-1049: vote the WCN3950 rails on through RPM before the
+ WLAN PD starts
+
+M1-M3 (fresh flash): WLFW's cap request failed with err 119 (0x77), the
+firmware restarted for ever, no Wi-Fi. L1/K1, same kernel: cap ok, chip_id
+130. Up to cap both boots are identical, so the radio chip itself did not
+answer. Nothing in our kernel powered it: vote L8A/L16A/L17A/L23A (bengal
+icnss supplies) on, both RPM sets, before modem_boot when wifi=1.
+---
+diff --git a/iokit/Kernel/arm/TopazModem.cpp b/iokit/Kernel/arm/TopazModem.cpp
+index 879da45..91f2451 100644
+--- a/iokit/Kernel/arm/TopazModem.cpp
++++ b/iokit/Kernel/arm/TopazModem.cpp
+@@ -25,6 +25,7 @@
+ #include <sys/param.h>
+ #include <sys/errno.h>
+ extern "C" void sweet_pmic_wifi_rails(const char *when);
++extern "C" bool topaz_rpm_write(uint32_t set, uint32_t type, uint32_t id, uint32_t key, uint32_t value);
+ 
+ extern "C" vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
+ 
+@@ -6689,6 +6690,34 @@ topaz_smmu_identity(uint32_t sid, uint32_t mask, const char *name)
+ 	return smmu_identity(sid, mask, name);
+ }
+ 
++/*
++ * rain-1049: the WCN3950's supplies, voted on through RPM before the WLAN PD starts, as Android's icnss does
++ * (bengal: vdd-cx-mx L8A, vdd-1.8-xo L16A, vdd-1.3-rfa L17A, vdd-3.3-ch0 L23A; docs/CONNECTIVITY-rain.md).
++ * Nothing voted for them before: Wi-Fi worked only when they happened to be on, and otherwise WLFW's cap
++ * request failed with err 119 (0x77) and the firmware restarted for ever (M1-M3, 2026-12-12). RPM keeps
++ * each rail at the highest vote of all its masters, so these votes only add.
++ */
++static void
++wifi_rails_on(void)
++{
++	static const struct { uint32_t ldo, uv, ma; } rails[] = {
++		{ 8, 640000, 100 }, { 16, 1800000, 100 }, { 17, 1304000, 100 }, { 23, 3000000, 100 },
++	};
++	char line[160];
++	size_t at = 0;
++	for (unsigned r = 0; r < sizeof(rails) / sizeof(rails[0]); r++) {
++		bool ok = true;
++		for (uint32_t set = 0; set <= 1; set++) {       /* active and sleep set; "ldoa" N: "uv", "ma", "swen" */
++			ok &= topaz_rpm_write(set, 0x616F646Cu, rails[r].ldo, 0x00007675u, rails[r].uv);
++			ok &= topaz_rpm_write(set, 0x616F646Cu, rails[r].ldo, 0x0000616Du, rails[r].ma);
++			ok &= topaz_rpm_write(set, 0x616F646Cu, rails[r].ldo, 0x6E657773u, 1);
++		}
++		at += (size_t)snprintf(line + at, sizeof(line) - at, " L%uA %s", rails[r].ldo, ok ? "on" : "FAILED");
++	}
++	LOG("wifi: RPM rail votes:%s", line);
++	IOSleep(10);                                    /* let the LDOs settle before the WLAN PD powers the chip */
++}
++
+ static void
+ topaz_modem_thread(void *arg __unused, wait_result_t wr __unused)
+ {
+@@ -6707,6 +6736,9 @@ topaz_modem_thread(void *arg __unused, wait_result_t wr __unused)
+ 		LOG("wifi: no SMMU stream for WLAN, the radio stays off");
+ 		wifi_on = 0;
+ 	}
++	if (wifi_enabled()) {
++		wifi_rails_on();
++	}
+ 	if (modem_boot()) {
+ 		modem_watch(smem_partition(0, 1), watch);
+ 	}
