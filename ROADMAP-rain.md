@@ -6,7 +6,7 @@ overall percentage from it.
 
 ## The honest number
 
-**About 28 % of a phone you could use every day. At most about 90 % is ever possible.**
+**About 29 % of a phone you could use every day. At most about 90 % is ever possible.**
 
 The score counts 28 areas, weighted by how much each matters on a daily phone. Credit is given only for what
 has been seen working on the phone itself; patches that are built but not tested count as 0.
@@ -45,7 +45,7 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 | Apple ID, iCloud, App Store, push, iMessage, FaceTime | 10 | 0 | Never: hacktivated, no FairPlay |
 | Installing apps | 4 | 40 | TrollStore installs on the phone (M9). Decrypted IPAs only: no App Store |
 | Safari and web | 4 | 60 | Pages load and render over Wi-Fi since the Metal alignment fix and 1048 (M9). Long sessions not tested |
-| Video and media playback | 3 | 50 | YouTube plays 1080p video since 1045 (plane layout fix, no more mediaserverd crashes), but slowly |
+| Video and media playback | 3 | 80 | YouTube plays 1080p video smoothly since 1045 (plane layout fix, no more mediaserverd crashes). Other players and formats not tested |
 | Notifications | 3 | 0 | Permission prompt loops (AppleKeyStore selectors 8 and 32 missing) |
 | Photos and Files | 2 | 0 | Reported broken, not investigated |
 | Home screen, Settings, system apps | 3 | 60 | Run, with the picture problems above. Settings may show the wrong storage size (seen on other ports) |
