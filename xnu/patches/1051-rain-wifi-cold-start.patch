@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 17:10:00 +0100
+Subject: [PATCH] rain-1051: power-cycle the WCN3950 rails and zero the MSA
+ before WLAN starts
+
+M1-M5 (warm reboots): WLFW cap err 119 every boot, whatever we voted. M6
+after `fastboot oem poweroff`: cap ok. The chip and/or the MSA keep the
+last session's state across a warm reboot: vote the rails off for 100 ms
+and zero the 1 MB MSA before voting them on again.
+---
+diff --git a/iokit/Kernel/arm/TopazModem.cpp b/iokit/Kernel/arm/TopazModem.cpp
+index 1425346..56c5f75 100644
+--- a/iokit/Kernel/arm/TopazModem.cpp
++++ b/iokit/Kernel/arm/TopazModem.cpp
+@@ -6705,6 +6705,25 @@ wifi_rails_on(void)
+ 	};
+ 	char line[160];
+ 	size_t at = 0;
++	/*
++	 * rain-1051: a warm reboot leaves the WCN3950 and the MSA in DDR as the last session left them, and then
++	 * WLFW's cap fails with err 119 on every boot until a full power-off (M1-M5 failed, M6 after
++	 * `fastboot oem poweroff` worked, 2026-12-12). Start clean: rails off for 100 ms, MSA zeroed.
++	 */
++	for (unsigned r = 0; r < sizeof(rails) / sizeof(rails[0]); r++) {
++		for (uint32_t set = 0; set <= 1; set++) {
++			(void)topaz_rpm_write(set, 0x616F646Cu, rails[r].ldo, 0x6E657773u, 0);
++		}
++	}
++	volatile uint64_t *msa = (volatile uint64_t *)ml_io_map(WLFW_MSA_BASE, WLFW_MSA_SIZE);
++	if (msa != NULL) {
++		for (uint32_t i = 0; i < WLFW_MSA_SIZE / 8; i++) {      /* no bzero: dc zva faults on device memory */
++			msa[i] = 0;
++		}
++		__asm__ volatile ("dsb sy" ::: "memory");
++	}
++	IOSleep(100);
++	LOG("wifi: rails off 100 ms, MSA %s", msa != NULL ? "zeroed" : "not mapped");
+ 	for (unsigned r = 0; r < sizeof(rails) / sizeof(rails[0]); r++) {
+ 		bool ok = true;
+ 		for (uint32_t set = 0; set <= 1; set++) {       /* active and sleep set; "ldoa" N: "uv", "ma", "swen" */
