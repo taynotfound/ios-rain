@@ -590,3 +590,14 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   byte-identical before the change). Swap: no "Failed to open swap file" on M1 (it was 52 s in on L1).
 - **M3 (16:39, same kernel, ADT with the MAC): fixed.** Wi-Fi firmware failed again (60 `cap FAILED`), yet
   SpringBoard drew 137 surfaces by 16:42 (2.7 min). First-boot widget/poster sig 9 kills as on earlier flashes.
+
+### Wi-Fi cap err 119: patch 1049 (RPM votes for the WCN3950 rails)
+
+- M3 (Wi-Fi failed) vs L1 (worked), same kernel 1048: identical from `WLFW service 0x45 up` through MSA and
+  `msa_ready ok`; then L1 `cap ok` (chip_id 130, fw WLAN.HL.3.2.4) and M3 `cap FAILED err 119`, response
+  `02 04 00 01 00 77 00` (result 1, error 0x77), five times, firmware restart, forever. So the WLAN firmware
+  could not reach the radio chip. `TopazModem` never voted the WCN3950 supplies (CONNECTIVITY-rain.md §3 had
+  this as the next step): it worked only when they were left on.
+- 1049: before `modem_boot` (wifi=1), vote L8A 640 mV, L16A 1.8 V, L17A 1.304 V, L23A 3.0 V, 100 mA, swen 1,
+  active and sleep sets (as USB's L12/L15 votes in 1006), log `wifi: RPM rail votes: L8A on ...`.
+  Voltages are the bengal icnss configs as remembered, not read from rain's DTS [guess]. CI 48993531744.
