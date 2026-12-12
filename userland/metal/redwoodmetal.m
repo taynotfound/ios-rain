@@ -2263,6 +2263,21 @@ struct gem_close { uint32_t handle, pad; };
 	return 16;   /* a placeholder: the real figure is per format and belongs to Mesa */
 }
 
+/* Alignment answers _MTLDevice leaves to the driver. AdrenoMetal (PRs 74, 77) found that wrong
+ * ones break iOS: Core Image refuses IOSurfaces whose row pitch is not a multiple of the IOSurface
+ * answer (IOSurface rows are 16-byte aligned), and linear answers outside 16..64 left backboardd
+ * with no commits. 64 is the A6xx linear pitch alignment. Safari draws black pages here. */
+- (NSUInteger)iosurfaceTextureAlignmentBytes                { return 16; }
+- (NSUInteger)iosurfaceReadOnlyTextureAlignmentBytes        { return 16; }
+- (NSUInteger)linearTextureAlignmentBytes                   { return 64; }
+- (NSUInteger)deviceLinearTextureAlignmentBytes             { return 64; }
+- (NSUInteger)deviceLinearReadOnlyTextureAlignmentBytes     { return 64; }
+- (NSUInteger)minimumLinearTextureAlignmentForPixelFormat:(NSUInteger)format
+{
+	(void)format;
+	return 64;
+}
+
 /* Heaps are suballocation of one big allocation, and nothing here suballocates yet. Metal's
  * contract allows nil and a zero size-and-align, so these decline rather than lie. */
 - (id)newHeapWithDescriptor:(id)descriptor { (void)descriptor; return nil; }
