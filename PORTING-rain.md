@@ -608,3 +608,15 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
 - M6: `fastboot oem poweroff`, Vol- + Power into fastboot, same 1050 kernel: `cap ok`, chip_id 130.
   So a warm reboot keeps the bad state (the WCN3950 and/or the MSA in DDR). 1051: rails off 100 ms and the
   1 MB MSA zeroed before the votes. To test, warm-reboot from a working boot. CI 48995490860.
+- M7 (1052): 1051's MSA zeroing hung the modem thread for good (last line before it: the audio SMMU setup),
+  no modem, Wi-Fi greyed out. 1053: rails off 100 ms only, no RF_CLK votes, L23A 3.0 V.
+- **M8 (1053, warm reboot): `cap ok` first try, scans see 18-27 networks.** Caveat: M7 never started WLAN,
+  so the chip may have been clean anyway; the real test is the next warm reboot after a working Wi-Fi boot.
+- M6 (1050 after power-off) scanned deaf (0 beacons in 9 scans): blamed on the RF_CLK votes, dropped in 1052.
+
+### M8: tapping a network freezes the screen = GPU ring full
+- 17:25:16, as the user tapped a network: backboardd `flush_submit_list: submit failed: -60` on every frame
+  from then on. RedwoodGPU returns kIOReturnTimeout when `redwood_gpu_submit` gives fence 0: the ring stayed
+  full for 2 s, so the GPU stopped consuming. No join request reached the kernel. First GPU hang in the logs.
+- 1054 (CI 48997639332): print `redwood_gpu_report` (fence, rptr, wptr, RBBM_STATUS, CP_HW_FAULT, IB1, SMMU)
+  the first 5 times the ring stays full. Next: reproduce (tap a network), read the dump.
