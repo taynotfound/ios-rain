@@ -474,6 +474,14 @@ rain_surflog=mediaserverd`. Log `build-rain/usblog-K1.txt` (not in git).
   `get DEAUTH` (29) next to it), and at 15:04:49 TopazModem logs `the AP ended the link, reason 33`
   (802.11: QoS AP lacks bandwidth for this STA). Earlier drops were reason 16 (group rekey unanswered).
 - Usual first-minute churn: syncdefaultsd and assetsd abort, widget extensions hit check-in timeouts.
+- **Wallpaper stays black** (user). PosterBoard starts (15:01:04) and talks to AppleKeyStore without errors;
+  no PosterBoard crash. CollectionsPoster is killed (sig 9) by the 1013 `rain_noexec` block: if the chosen
+  wallpaper is a Collections poster, nothing is left to draw it. Next: boot without `CollectionsPoster` in
+  `rain_noexec` (the ce041e0 move-aside, once flashed, replaces that block), or pick a Photos/colour wallpaper.
+- **Safari dead** (user). At 15:07:26 `com.apple.Safari` aborts twice (sig 6) with the same pc 0x1f1e5b198,
+  lr 0x2013ea5f8 and the same first backtrace frames as the syncdefaultsd and assetsd aborts, so one shared
+  library call aborts in all three. WebContent is started 7 times in 15 s. Next: symbolicate that backtrace
+  (`sweetsample`/ipsw recipe) to name the aborting call.
 
 Remaining test plan: items 2-3 (`bbdfd=noubwc`/`sysmem`) need the rebuilt root image and a userdata
 flash; item 4 (`rain_scalealt`/`sweetfb_hwscale=0`) only matters if lines come back.
