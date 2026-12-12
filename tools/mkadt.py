@@ -187,6 +187,9 @@ def build(seed=None, qemu=False, highmem=False, native=False, midmem=False):
             ph(),
             ('device_type', cstr('wlan')),
             ('compatible', cstr('topaz,wcn3988')),
+            # rain: TopazModem's fixed address (our_mac). MobileGestalt reads it here for UniqueDeviceID;
+            # set only when Wi-Fi came up (1031), a first boot whose firmware failed hung lsd and SpringBoard (M1).
+            ('local-mac-address', bytes([0x02, 0x54, 0x4F, 0x50, 0x41, 0x5A])),
         ]),
         node('disp0', [
             ph(),

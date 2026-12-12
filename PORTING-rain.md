@@ -572,3 +572,19 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   Rebuilt from scratch rather than hand-patching the B-tree.
 - Scripts: `fsck_clean` (lib-fsck.sh) refuses while the image is attached to any loop device; mkiosroot's final
   check uses `fsck_clean`; `build-iosroot.sh` now hands over to `finish-iosroot.sh`.
+
+### M1/M2 (fresh flash, kernel 1048): Apple logo for good = MobileGestalt waits for the Wi-Fi MAC
+
+- M1 (16:20) and M2 (16:34, `sweetsample=SpringBoard,lsd`) never left the Apple logo. SpringBoard's main
+  thread sat in `_LSContextInitCommon` (CCSModuleRepository asks for an LSApplicationRecord), waiting for
+  `__LAUNCH_SERVICES_IS_RESEEDING_ITS_DATABASE_AND_MAY_BLOCK__`. lsd's seeding thread: MobileInstallation
+  `_populatePlaceholderRecordValues` -> `MIInstallationIdentity` -> `_GenerateBuiltInAppInstallSessionID` ->
+  `MGCopyAnswer("re6Zb+zwFKJNlkQTUeT+/w")` = **UniqueDeviceID**, parked on a semaphore in libMobileGestalt.
+  Identical in every sample.
+- The UDID needs the Wi-Fi MAC. Ours is only published (1031, `local-mac-address` on `/arm-io/wlan`) when
+  the Wi-Fi interface starts, and on both boots the WLAN firmware never came up (`wlfw: cap FAILED err 119`,
+  285 on M1, MSA_READY 57 times). A fresh flash has no MobileGestalt cache, so the first boot needs Wi-Fi
+  firmware to succeed. T1/Z7 happened to get it.
+- Fix: the ADT's wlan node carries `local-mac-address` = TopazModem's fixed `our_mac` 02:54:4F:50:41:5A from
+  the start (`tools/mkadt.py`; `build-rain/rain-ios-2g.adt` patched in place, parse/serialize round trip
+  byte-identical before the change). Swap: no "Failed to open swap file" on M1 (it was 52 s in on L1).
