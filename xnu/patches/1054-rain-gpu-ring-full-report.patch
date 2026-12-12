@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 17:35:00 +0100
+Subject: [PATCH] rain-1054: report the GPU state when the ring stays full
+
+M8: tapping a network in Settings froze the screen: from 17:25:16 every
+backboardd submit failed with -60 (redwood_gpu_submit found the ring full
+for 2 s, fence 0). Nothing in the kernel log said why. Print fence, rptr,
+wptr, RBBM_STATUS, CP_HW_FAULT, IB1 and the SMMU fault state (first 5 times).
+---
+diff --git a/iokit/Kernel/arm/TopazAdreno.cpp b/iokit/Kernel/arm/TopazAdreno.cpp
+index d901bc4..31fbfed 100644
+--- a/iokit/Kernel/arm/TopazAdreno.cpp
++++ b/iokit/Kernel/arm/TopazAdreno.cpp
+@@ -1173,7 +1173,13 @@ redwood_gpu_submit(const uint64_t *addresses, const uint32_t *words, uint32_t co
+ 		IODelay(100);
+ 	}
+ 	if (ring_free() < need) {
++		static unsigned full_reports;
+ 		IOLockUnlock(hw_lock);
++		/* rain-1054: the GPU stopped draining the ring (M8, a network tapped in Settings): say where it stands */
++		if (full_reports < 5) {
++			full_reports++;
++			redwood_gpu_report("ring full for 2 s");
++		}
+ 		return 0;
+ 	}
+ 	for (uint32_t i = 0; i < count; i++) {
