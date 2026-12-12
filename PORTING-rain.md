@@ -497,3 +497,17 @@ now (reason 16 is gone since 1016).
 - **1047 (written, needs CI):** `w_join_begin` scores a 5 GHz BSS at -75 dBm or better 15 dB above its RSSI.
   Check on the phone: the `join:` line names a 5xxx MHz channel, and no `AP ended the link` for 10+ min.
 - Not done: the link-down event always tells wifid reason 4 (inactivity), not the AP's code; 802.11v.
+
+### Safari on K1: History service aborts on an empty container path, patch 1048
+
+The `com.apple.Safari` crashes are `com.apple.Safari.History` (the name is cut at 16 characters). Symbolicated
+backtrace (shared cache 20H392): `std::terminate` from `_dispatch_once_callout` in
+`-[NSFileManager(SafariNSFileManagerExtras) _safari_getMobileSafariContainerDirectoryURL:isContainerized:]`.
+Its block calls `sandbox_container_path_for_pid(getpid())`; on 0 it makes
+`[NSURL fileURLWithPath:[NSString initWithUTF8String:buf]]`, otherwise it asks `LSApplicationRecord` for
+`com.apple.mobilesafari`'s data container. Our 0936 answered 0 without writing `buf` when the process has no
+`CFFIXED_USER_HOME` (and on three early exits), so the URL was made of an empty string, which throws.
+- **1048 (written, needs CI):** those cases return ENOENT. Check on the phone: no `CRASH com.apple.Safari`,
+  and Safari loads a page.
+- Not shown: whether the syncdefaultsd/assetsd aborts (same abort frames, different callers) have the
+  same cause.

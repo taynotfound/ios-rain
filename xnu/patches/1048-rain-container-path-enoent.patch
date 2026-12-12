@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 16:30:00 +0100
+Subject: [PATCH] rain-1048: container path answers ENOENT when there is none
+
+Boot K1, Safari dead: com.apple.Safari.History aborted twice in
+-[NSFileManager _safari_getMobileSafariContainerDirectoryURL:
+isContainerized:]. It calls sandbox_container_path_for_pid() and on 0
+makes an NSURL of the buffer. 0936 returned 0 without writing the buffer
+when the process has no CFFIXED_USER_HOME (and on its early exits), so
+the URL was made of an empty string, which throws. Now ENOENT, as the
+0149 default does: callers then ask LaunchServices for the container.
+---
+diff --git a/bsd/kern/topaz_sandbox_container.c b/bsd/kern/topaz_sandbox_container.c
+index 4533ffd..fcb9e38 100644
+--- a/bsd/kern/topaz_sandbox_container.c
++++ b/bsd/kern/topaz_sandbox_container.c
+@@ -59,7 +59,7 @@ sweet_sandbox_container_path(user_addr_t arg)
+ 	task = proc_task(p);
+ 	if (user_stack == 0 || argslen == 0 || task == TASK_NULL) {
+ 		proc_rele(p);
+-		return 0;
++		return ENOENT;
+ 	}
+ 	/* the same way as sysctl_procargsx(): the task keeps the map alive once the process is let go */
+ 	task_reference(task);
+@@ -67,7 +67,7 @@ sweet_sandbox_container_path(user_addr_t arg)
+ 	map = get_task_map_reference(task);
+ 	task_deallocate(task);
+ 	if (map == VM_MAP_NULL) {
+-		return 0;
++		return ENOENT;
+ 	}
+ 	strings_size = vm_map_round_page(argslen, vm_map_page_mask(map));
+ 	if (kmem_alloc(kernel_map, &strings, strings_size, KMA_DATA | KMA_ZERO, VM_KERN_MEMORY_BSD) != KERN_SUCCESS) {
+@@ -83,10 +83,13 @@ sweet_sandbox_container_path(user_addr_t arg)
+ 			vm_map_copy_discard(copy);
+ 		}
+ 		kmem_free(kernel_map, strings, strings_size);
+-		return 0;                       /* the process is on its way out, or has unmapped its own stack */
++		return ENOENT;                  /* the process is on its way out, or has unmapped its own stack */
+ 	}
+ 
+ 	end = (const char *)(strings + strings_size);
++	/* rain-1048: no CFFIXED_USER_HOME = not in a container. 0 here left the caller's buffer unwritten, and
++	 * Safari's History service made [NSURL fileURLWithPath:@""] of it, threw and aborted (boot K1). */
++	error = ENOENT;
+ 	for (s = end - argslen; s < end; s += len + 1) {
+ 		len = strnlen(s, end - s);
+ 		if (len > prefix_len && s + len < end && strncmp(s, SANDBOX_CONTAINER_VARIABLE, prefix_len) == 0) {
