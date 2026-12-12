@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 17:15:00 +0100
+Subject: [PATCH] rain-1052: drop the RF_CLK votes and L23A 3.312 V from 1050
+
+M6 (1050, after a full power-off): cap ok, firmware and WMI up, but 9 scans
+heard 0 beacons (L1 heard 28 networks, the AP at -27 dBm). The clock buffer
+votes are the only new thing on the radio's reference clock: take them out
+and L23A back to 3.0 V. Keeps 1051's rails-off and MSA zeroing.
+---
+diff --git a/iokit/Kernel/arm/TopazModem.cpp b/iokit/Kernel/arm/TopazModem.cpp
+index 56c5f75..82c2055 100644
+--- a/iokit/Kernel/arm/TopazModem.cpp
++++ b/iokit/Kernel/arm/TopazModem.cpp
+@@ -6701,7 +6701,7 @@ static void
+ wifi_rails_on(void)
+ {
+ 	static const struct { uint32_t ldo, uv, ma; } rails[] = {
+-		{ 8, 640000, 100 }, { 16, 1800000, 100 }, { 17, 1304000, 100 }, { 23, 3312000, 100 },  /* rb2: L23A fixed 3.312 V */
++		{ 8, 640000, 100 }, { 16, 1800000, 100 }, { 17, 1304000, 100 }, { 23, 3000000, 100 },
+ 	};
+ 	char line[160];
+ 	size_t at = 0;
+@@ -6734,17 +6734,14 @@ wifi_rails_on(void)
+ 		at += (size_t)snprintf(line + at, sizeof(line) - at, " L%uA %s", rails[r].ldo, ok ? "on" : "FAILED");
+ 	}
+ 	/*
+-	 * rain-1050: the WCN3950's 19.2 MHz reference comes from a PMIC clock buffer (RPM "clka", RF_CLK1 id 4,
+-	 * RF_CLK2 id 5 on sm6115). The rails alone did not help (M4: votes ok, cap err 119 again), so turn both
+-	 * buffers on: pin control ("pccb", the chip's clock request) and software enable ("swen").
++	 * rain-1052: no RF_CLK votes (1050): with them the radio came up deaf (M6: cap ok, 0 beacons in 9 scans).
++	 * Take back ours in case RPM kept them through the warm reboot (RPM holds one vote per master).
+ 	 */
+ 	for (uint32_t id = 4; id <= 5; id++) {
+-		bool ok = true;
+ 		for (uint32_t set = 0; set <= 1; set++) {
+-			ok &= topaz_rpm_write(set, 0x616B6C63u, id, 0x62636370u, 1);
+-			ok &= topaz_rpm_write(set, 0x616B6C63u, id, 0x6E657773u, 1);
++			(void)topaz_rpm_write(set, 0x616B6C63u, id, 0x62636370u, 0);
++			(void)topaz_rpm_write(set, 0x616B6C63u, id, 0x6E657773u, 0);
+ 		}
+-		at += (size_t)snprintf(line + at, sizeof(line) - at, " RF_CLK%u %s", id - 3, ok ? "on" : "FAILED");
+ 	}
+ 	LOG("wifi: RPM rail votes:%s", line);
+ 	IOSleep(10);                                    /* let the LDOs settle before the WLAN PD powers the chip */
