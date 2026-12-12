@@ -6,7 +6,7 @@ overall percentage from it.
 
 ## The honest number
 
-**About 24 % of a phone you could use every day. At most about 90 % is ever possible.**
+**About 28 % of a phone you could use every day. At most about 90 % is ever possible.**
 
 The score counts 28 areas, weighted by how much each matters on a daily phone. Credit is given only for what
 has been seen working on the phone itself; patches that are built but not tested count as 0.
@@ -36,16 +36,16 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 | Cellular (SIM, calls, SMS, data) | 14 | 0 | Not started. My phone has no SIM tray right now, so testing needs a tray or another `rain` owner |
 | Speaker and vibration | 3 | 85 | Both work |
 | Microphone, earpiece, headset | 4 | 0 | Not started |
-| Wi-Fi | 5 | 55 | WPA2-PSK only, slow, signal bars sometimes empty |
+| Wi-Fi | 5 | 75 | Finds 30+ networks, joins WPA2-PSK on 2.4 and 5 GHz (27.5/18.5 Mbit/s measured), survives warm reboots since 1053. Only WPA2-PSK; one GPU freeze when joining (M8) |
 | Bluetooth | 5 | 0 | Not started; bluetoothd expects a Broadcom chip |
 | Camera | 6 | 0 | Not started; largest unknown (Qualcomm ISP vs. Apple's camera stack) |
 | Sensors (rotation, proximity, light) | 3 | 0 | Probe patch only; behind the ADSP sensor hub |
 | Location (GPS) | 2 | 0 | Not started; goes through the modem |
 | Fingerprint and passcode security | 2 | 0 | No Secure Enclave: no Touch ID, no real keychain protection |
 | Apple ID, iCloud, App Store, push, iMessage, FaceTime | 10 | 0 | Never: hacktivated, no FairPlay |
-| Installing apps | 4 | 20 | Only decrypted apps copied into the root image on a PC |
-| Safari and web | 4 | 25 | Pages load, but WebContent restarts and pages often stay blank |
-| Video and media playback | 3 | 0 | Crashes in the H.264 decoder; fix 1045 untested |
+| Installing apps | 4 | 40 | TrollStore installs on the phone (M9). Decrypted IPAs only: no App Store |
+| Safari and web | 4 | 60 | Pages load and render over Wi-Fi since the Metal alignment fix and 1048 (M9). Long sessions not tested |
+| Video and media playback | 3 | 50 | YouTube plays 1080p video since 1045 (plane layout fix, no more mediaserverd crashes), but slowly |
 | Notifications | 3 | 0 | Permission prompt loops (AppleKeyStore selectors 8 and 32 missing) |
 | Photos and Files | 2 | 0 | Reported broken, not investigated |
 | Home screen, Settings, system apps | 3 | 60 | Run, with the picture problems above. Settings may show the wrong storage size (seen on other ports) |
