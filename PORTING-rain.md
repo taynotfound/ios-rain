@@ -455,7 +455,7 @@ Order for the next session with the phone (the 2026-12-03 test plan is unchanged
 
 Boot K1: kernel 1045 (CI 47008517272), userdata unchanged since the T1 flash (1044-era user space; the
 `bbdfd` GPU user space is not installed because `research/ipsw/ios16-root.img` is gone from disk since
-2026-12-05 and must be rebuilt). Args as O1: `sweetusb=3 sweetfb_hwscale=1 rtc_off=1794075633 adsp=1
+2026-12-05 and must be rebuilt). Args as O1: `sweetusb=3 sweetfb_hwscale=1 rtc_off=1795817331 adsp=1
 sweetbl=1 modem=1 wifi=1 metal=1 metal_profile=1 metal_test=- sweetsurf_mb=1024 sweetfps=1
 rain_surflog=mediaserverd`. Log `build-rain/usblog-K1.txt` (not in git).
 
@@ -620,3 +620,8 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   full for 2 s, so the GPU stopped consuming. No join request reached the kernel. First GPU hang in the logs.
 - 1054 (CI 48997639332): print `redwood_gpu_report` (fence, rptr, wptr, RBBM_STATUS, CP_HW_FAULT, IB1, SMMU)
   the first 5 times the ring stays full. Next: reproduce (tap a network), read the dump.
+
+### Clock: rtc_off was 20 days behind
+- M8 showed 2026-11-22: `RAIN RTC: raw 1275313, rtc_off 1794075633`. The PMIC RTC keeps counting, so
+  rtc_off = host epoch at boot minus raw = **1795817331** (boot args above updated). A time set in Settings
+  is still lost at the next boot: the kernel does not keep it (would need the offset saved, e.g. in NVRAM).
