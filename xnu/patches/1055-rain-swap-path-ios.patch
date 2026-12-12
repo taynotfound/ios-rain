@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 18:00:00 +0100
+Subject: [PATCH] rain-1055: swap files in /private/var/vm, not macOS's
+ /System/Volumes/VM
+
+Every boot logged "Failed to open swap file 2" (ENOENT): the kernel is built
+with XNU_TARGET_OS_OSX, so swapfilename is /System/Volumes/VM/swapfile. The
+iOS root has /private/var/vm (root 755, in Apple's image). Set the iOS path
+from SweetPlatformExpert::start, before the swap file thread runs.
+---
+diff --git a/iokit/Kernel/arm/SweetPlatformExpert.cpp b/iokit/Kernel/arm/SweetPlatformExpert.cpp
+index b734d2b..dddc5fb 100644
+--- a/iokit/Kernel/arm/SweetPlatformExpert.cpp
++++ b/iokit/Kernel/arm/SweetPlatformExpert.cpp
+@@ -27,6 +27,7 @@ extern "C" int sweet_spmi_init(void);
+ extern "C" vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
+ extern "C" int sweet_pon_ps_hold(unsigned type);
+ extern "C" int sweet_spmi_read(unsigned sid, unsigned addr, uint8_t *out);
++extern "C" char swapfilename[];                 /* osfmk/vm: MAX_SWAPFILENAME_LEN + 1 bytes */
+ 
+ /*
+  * rain: the PM6125 RTC (rtc-pm8xxx, pm8941 layout: RTC_RW at 0x6000, RDATA0..3 at 0x6048) counts
+@@ -112,6 +113,12 @@ bool
+ SweetPlatformExpert::start(IOService *provider)
+ {
+ 	IOLog("SWEET: starting device-tree platform expert\n");
++	/*
++	 * rain: our xnu is built as macOS (XNU_TARGET_OS_OSX), so swap files go to
++	 * /System/Volumes/VM/swapfileN, which the iOS root does not have: every try failed with
++	 * ENOENT ("Failed to open swap file 2") and the compressor never had swap. iOS's place.
++	 */
++	strlcpy(swapfilename, "/private/var/vm/swapfile", 1025);
+ 	if (!IODTPlatformExpert::start(provider)) {
+ 		return false;
+ 	}
