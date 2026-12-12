@@ -652,3 +652,6 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   image rebuild of 15:39 (K1, before it, played 1080p with sound). No two-plane decoder surfaces appear at all
   (K1 had ~58), mediaserverd does not crash, Wi-Fi joined, clock right. So YouTube gives up before decoding:
   look at what the rebuilt image changed (app install, tweaks, the Metal alignment fix d92538b).
+- N2: the user saw **no black/garbled lines** in the whole session (home screen, many apps, YouTube). K1 had
+  none either. Both since 1045; the rebuilt image also carries the Metal alignment fix d92538b. One clean
+  session is not a fix: keep counting boots without lines before changing the Picture quality score.
