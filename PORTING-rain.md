@@ -642,3 +642,13 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   XNU_TARGET_OS_OSX, so `swapfilename` = `/System/Volumes/VM/swapfile` (the kernel binary holds that string).
 - 1055: `SweetPlatformExpert::start` sets `swapfilename` to `/private/var/vm/swapfile` before the swap
   thread runs. CI 49000461294, boot N1. The 5908e94 tweak (mkdir /private/var/vm) was not needed.
+
+### N1/N2 (1055/1056): swap path fixed, swap still unused; YouTube fails since the reflash
+- 1055: no more `Failed to open swap file`. 1056 adds compressor/swap counts to the 5 s `SWEET INTF1` line.
+  N2 under load: 72413 pages compressed in 10266 segments, 970 pages free, **swap files 0**. The kernel never
+  decides to swap out; next: find which condition (`VM_SWAP_SHOULD_CREATE`, swapout thresholds, `vm_swap_up`)
+  holds it back.
+- YouTube: **every video fails** ("Something went wrong") on N2, the first video test since the root
+  image rebuild of 15:39 (K1, before it, played 1080p with sound). No two-plane decoder surfaces appear at all
+  (K1 had ~58), mediaserverd does not crash, Wi-Fi joined, clock right. So YouTube gives up before decoding:
+  look at what the rebuilt image changed (app install, tweaks, the Metal alignment fix d92538b).
