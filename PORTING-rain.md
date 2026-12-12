@@ -485,3 +485,15 @@ rain_surflog=mediaserverd`. Log `build-rain/usblog-K1.txt` (not in git).
 
 Remaining test plan: items 2-3 (`bbdfd=noubwc`/`sysmem`) need the rebuilt root image and a userdata
 flash; item 4 (`rain_scalealt`/`sweetfb_hwscale=0`) only matters if lines come back.
+
+### Wi-Fi drop on K1: band steering, patch 1047
+
+Both reason-33 drops in the logs (K1 15:04:49, Z4 02:22:07) came on 2.4 GHz, 135 s and 226 s after the join.
+In K1 iOS then scanned every ~6 s for 82 s and rejoined on 5580 MHz, which held (group rekey at 15:09:03
+answered) until the log ended at 15:10:58. The router (50:e6:36, AVM) steers dual-band stations to 5 GHz;
+a real iPhone follows the 802.11v BSS transition request, our station cannot, so it is disassociated.
+Our join took the strongest BSS of the SSID, which is almost always the 2.4 GHz one. Group rekey is fine
+now (reason 16 is gone since 1016).
+- **1047 (written, needs CI):** `w_join_begin` scores a 5 GHz BSS at -75 dBm or better 15 dB above its RSSI.
+  Check on the phone: the `join:` line names a 5xxx MHz channel, and no `AP ended the link` for 10+ min.
+- Not done: the link-down event always tells wifid reason 4 (inactivity), not the AP's code; 802.11v.

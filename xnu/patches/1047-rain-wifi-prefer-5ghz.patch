@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 16:00:00 +0100
+Subject: [PATCH] rain-1047: prefer a usable 5 GHz access point when joining
+
+Boots K1 and Z4: joined the home network on 2.4 GHz (strongest RSSI),
+then the AVM router ended the link after 2-4 min with reason 33, and
+iOS rejoined on 5 GHz only ~80 s later (K1). Band steering: we do not
+answer 802.11v BSS transition requests. Now a 5 GHz BSS at -75 dBm or
+better scores 15 dB above its RSSI, so the first join lands on 5 GHz.
+---
+diff --git a/iokit/Kernel/arm/TopazModem.cpp b/iokit/Kernel/arm/TopazModem.cpp
+index 93ff70f..879da45 100644
+--- a/iokit/Kernel/arm/TopazModem.cpp
++++ b/iokit/Kernel/arm/TopazModem.cpp
+@@ -5592,12 +5592,17 @@ w_join_end(int result)
+ static void
+ w_join_begin(void)
+ {
+-	/* the AP: the strongest one heard with that name (or the BSSID asked for) */
+-	int best = -1;
++	/* the AP: the strongest one heard with that name (or the BSSID asked for). rain-1047: a usable
++	 * 5 GHz BSS (-75 dBm or better) counts 15 dB louder. Band-steering routers (AVM) disassociate
++	 * dual-band stations from 2.4 GHz after 2-4 min (reason 33); we cannot follow an 802.11v
++	 * transition request, so iOS then sat ~80 s without a link before rejoining on 5 GHz. */
++	int best = -1, best_score = 0;
+ 	for (uint32_t i = 0; i < nbss; i++) {
++		int score = bss[i].rssi + (bss[i].freq > 4900 && bss[i].rssi >= -75 ? 15 : 0);
+ 		if (bss[i].raw_ssid_len == s_ssid_len && memcmp(bss[i].raw_ssid, s_ssid, s_ssid_len) == 0 &&
+-		    (best < 0 || bss[i].rssi > bss[best].rssi)) {
++		    (best < 0 || score > best_score)) {
+ 			best = (int)i;
++			best_score = score;
+ 		}
+ 	}
+ 	bool want_bssid = false;
