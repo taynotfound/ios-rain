@@ -635,3 +635,10 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   down, 18.5 up. **TrollStore installed.**
 - Still open: `Failed to open swap file 2` (errno 2 = ENOENT) at 17:45:36 even with `/private/var/vm` in
   the tweaks; time set in Settings not kept; wallpaper; notification prompt loop; Bluetooth.
+
+### Swap: the kernel looked in macOS's place, patch 1055
+- `/private/var/vm` is in the image (root 755, Apple's own, dated 2026-04-30), yet every boot logged
+  `Failed to open swap file 2` (errno 2). Our xnu (8796, macOS 13.5 source) is built with
+  XNU_TARGET_OS_OSX, so `swapfilename` = `/System/Volumes/VM/swapfile` (the kernel binary holds that string).
+- 1055: `SweetPlatformExpert::start` sets `swapfilename` to `/private/var/vm/swapfile` before the swap
+  thread runs. CI 49000461294, boot N1. The 5908e94 tweak (mkdir /private/var/vm) was not needed.
