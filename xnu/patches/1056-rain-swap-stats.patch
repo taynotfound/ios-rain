@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 18:15:00 +0100
+Subject: [PATCH] rain-1056: compressor and swap counts in the 5 s mem line
+
+N1 (1055): "Failed to open swap file" is gone, but nothing says whether the
+compressor ever makes a swap file or swaps segments out. Add compressed
+pages, segments, swap files, swapped-out segments and swap segs used.
+---
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+index fdcf096..c6e0d62 100644
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -112,6 +112,9 @@ extern "C" vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
+ #include <kern/clock.h>
+ #include <libkern/OSAtomic.h>
+ #include <sys/proc.h>
++extern "C" uint32_t c_segment_count, c_swappedout_count, c_segment_pages_compressed;     /* rain-1056 */
++extern "C" int vm_num_swap_files;
++extern "C" unsigned int vm_swapfile_total_segs_used;
+ 
+ enum {
+ 	kSweetFBGetLayerDefaultSurface  = 3,
+@@ -694,9 +697,12 @@ AppleCLCD::vsyncFired(OSObject *owner, IOTimerEventSource *sender)
+ 		if (mdpTop) {
+ 			mdpTop[0x18 / 4] = intr;
+ 		}
+-		IOLog("SWEET INTF1: %u frames in 5 s (line %u, te_en %#x); mem: %u pages wired, %u free, %u surfaces %llu MB; mdp intr %#x%s\n",
++		/* rain-1056: compressor and swap, to see whether swap files get made (1055) */
++		IOLog("SWEET INTF1: %u frames in 5 s (line %u, te_en %#x); mem: %u pages wired, %u free, %u surfaces %llu MB; "
++		    "compressed %u pages in %u segs, swap files %d, %u segs out (%u used); mdp intr %#x%s\n",
+ 		    frames - fb->fIntfFrames, fb->fIntf1[(0x800 + 0x0b0) / 4], fb->fIntf1[0x800 / 4],
+-		    vm_page_wire_count, vm_page_free_count, sn, sw >> 20, intr, (intr & (1u << 26)) ? " UNDERRUN" : "");
++		    vm_page_wire_count, vm_page_free_count, sn, sw >> 20, c_segment_pages_compressed, c_segment_count,
++		    vm_num_swap_files, c_swappedout_count, vm_swapfile_total_segs_used, intr, (intr & (1u << 26)) ? " UNDERRUN" : "");
+ 		fb->fIntfFrames = frames;
+ 	}
+ 	if (fb->fPowerOff) {
