@@ -625,3 +625,13 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
 - M8 showed 2026-11-22: `RAIN RTC: raw 1275313, rtc_off 1794075633`. The PMIC RTC keeps counting, so
   rtc_off = host epoch at boot minus raw = **1795817331** (boot args above updated). A time set in Settings
   is still lost at the next boot: the kernel does not keep it (would need the offset saved, e.g. in NVRAM).
+
+### M9 (1054, warm reboot after M8): Wi-Fi, Safari, TrollStore all work
+- Warm reboot after a working Wi-Fi boot: `rails off 100 ms`, `cap ok` first try, 28-32 networks. So 1053's
+  rails power cycle is what fixes err 119 across warm reboots. Clock right from boot (rtc_off 1795817331).
+- User tapped the home network: joined ItHurtsWhenIP on 5 GHz (5580 MHz), WPA2. No GPU ring full this time
+  (the M8 freeze did not come back; 1054 stays in to catch it).
+- **Safari loads pages** (the Metal alignment fix d92538b + 1048 container path). User measured 27.5 Mbit/s
+  down, 18.5 up. **TrollStore installed.**
+- Still open: `Failed to open swap file 2` (errno 2 = ENOENT) at 17:45:36 even with `/private/var/vm` in
+  the tweaks; time set in Settings not kept; wallpaper; notification prompt loop; Bluetooth.
