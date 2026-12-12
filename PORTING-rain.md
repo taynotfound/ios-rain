@@ -654,4 +654,4 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   look at what the rebuilt image changed (app install, tweaks, the Metal alignment fix d92538b).
 - N2: the user saw **no black/garbled lines** in the whole session (home screen, many apps, YouTube). K1 had
   none either. Both since 1045; the rebuilt image also carries the Metal alignment fix d92538b. One clean
-  session is not a fix: keep counting boots without lines before changing the Picture quality score.
+  session alone is not proof, but the user saw no lines in any boot today (K1 to N2): counted as fixed.

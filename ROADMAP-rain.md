@@ -6,7 +6,7 @@ overall percentage from it.
 
 ## The honest number
 
-**About 28 % of a phone you could use every day. At most about 90 % is ever possible.**
+**About 31 % of a phone you could use every day. At most about 90 % is ever possible.**
 
 The score counts 28 areas, weighted by how much each matters on a daily phone. Credit is given only for what
 has been seen working on the phone itself; patches that are built but not tested count as 0.
@@ -19,7 +19,7 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 
 <img src="site/img/12-home-black-icons.jpg" alt="Home screen with black squares where some app icons should be" width="300"> <img src="site/img/13-home-garbled.jpg" alt="Home screen with garbled widget text and corrupted icons" width="300">
 
-*Left: black squares where icons belong (fixed in T1). Right: garbled widgets and text, the open "lines" problem.*
+*Left: black squares where icons belong (fixed in T1). Right: garbled widgets and text, the "lines" problem, gone since 2026-12-12.*
 
 ## Score
 
@@ -27,7 +27,7 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 | --- | --- | --- | --- |
 | Boot and startup | 6 | 60 | Boots alone from `boot_a`, but that slot still holds a November image. First boot after a flash takes ~15 min and sometimes crash-loops |
 | CPU, memory, storage | 4 | 90 | 4 cores, 2.5 GiB, 110 GB. Surface memory hits its 1 GB cap on first boot |
-| Picture quality | 8 | 30 | Black/garbled lines in almost every session; cause unknown (0 of 4515 frames changed while shown). Letterboxed iPhone X canvas |
+| Picture quality | 8 | 70 | No black/garbled lines in any boot on 2026-12-12 (K1 to N2, since 1045 and the Metal alignment fix). Still a letterboxed iPhone X canvas |
 | GPU speed and Metal | 4 | 60 | 36–51 fps, Metal tests pass. Software rendering paths in Safari and video |
 | Touch and buttons | 5 | 80 | Works and survives lock/unlock. Polled every 10 ms, so swipes may feel off (another port needed 2 ms) |
 | Stability | 5 | 20 | Hangs after crash storms, apps that freeze on open, first-boot crash loops, no long run without a freeze |
@@ -48,8 +48,8 @@ Rows marked **Never** cannot be done on this phone, so they count against the to
 | Video and media playback | 3 | 40 | YouTube played 1080p smoothly with sound on 1045 (K1), but every video fails ("Something went wrong") since the root image rebuild: being investigated |
 | Notifications | 3 | 0 | Permission prompt loops (AppleKeyStore selectors 8 and 32 missing) |
 | Photos and Files | 2 | 0 | Reported broken, not investigated |
-| Home screen, Settings, system apps | 3 | 60 | Run, with the picture problems above. Settings may show the wrong storage size (seen on other ports) |
-| Keyboard and text input | 3 | 50 | Typing works, but the keyboard is where the lines show up most |
+| Home screen, Settings, system apps | 3 | 60 | Run; wallpaper and the notification prompt loop still broken. Settings may show the wrong storage size (seen on other ports) |
+| Keyboard and text input | 3 | 75 | Typing works, and the lines that showed up most on the keyboard are gone |
 | Siri and dictation | 2 | 0 | Needs the microphone first; Apple's servers may refuse a hacktivated phone |
 | USB connection to a computer | 2 | 5 | Only the kernel live log. No Finder/iTunes sync or file transfer |
 | Updates and backup | 2 | 0 | Never: no Apple updates or iCloud backup; reflashing is the only update path |
@@ -60,11 +60,10 @@ Not scored: NFC (region dependent) and FM radio are niche.
 
 ### 1. Fix what is half done (the most visible part)
 
-- **Lines and garbled picture.** 0 of 4515 frames changed while shown (C1), so the timing patches
-  1033–1039 do not address the cause. Strongest lead: Mesa enables 8bpp UBWC on the A610, which the
-  stock driver never does and which garbled textures on SM6115 (test `bbdfdf=has_8bpp_ubwc=0`; details in
-  [docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md)). Then `bbdfd=noubwc`, `bbdfd=sysmem`, scaler on vs. off.
-- **Video.** 1045 fixes the bytes-per-row field ios-sweet also hit. Not yet tested.
+- **Lines and garbled picture.** Not seen in any boot on 2026-12-12 (K1 to N2), after 1045 (plane bytes per
+  row) and the Metal alignment fix `d92538b`. Which of the two did it is not known. If lines come back, the old
+  lead is Mesa's 8bpp UBWC on the A610 ([docs/RESEARCH-bugs-rain.md](docs/RESEARCH-bugs-rain.md)).
+- **Video.** 1045 fixed the bytes-per-row field ios-sweet also hit: YouTube played with sound on K1. Since the root image rebuild every video fails before decoding.
 - **Safari.** WebContent restarts and blank pages; the Metal-buffer copy (`0fac4ba`) is installed but the
   surfaces that wrap process memory still get no drawable.
 - **Notifications.** The permission prompt loops; SpringBoard's AppleKeyStore selectors 8 and 32 are not
