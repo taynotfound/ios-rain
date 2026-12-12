@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 17:05:00 +0100
+Subject: [PATCH] rain-1050: WCN3950 reference clock buffers on, L23A 3.312 V
+
+M4 (1049): all four rail votes acked, cap still err 119. Turn on RF_CLK1
+and RF_CLK2 (RPM clka 4/5, pin control and software enable, both sets) and
+vote L23A at the rb2 value 3.312 V.
+---
+diff --git a/iokit/Kernel/arm/TopazModem.cpp b/iokit/Kernel/arm/TopazModem.cpp
+index 91f2451..1425346 100644
+--- a/iokit/Kernel/arm/TopazModem.cpp
++++ b/iokit/Kernel/arm/TopazModem.cpp
+@@ -6701,7 +6701,7 @@ static void
+ wifi_rails_on(void)
+ {
+ 	static const struct { uint32_t ldo, uv, ma; } rails[] = {
+-		{ 8, 640000, 100 }, { 16, 1800000, 100 }, { 17, 1304000, 100 }, { 23, 3000000, 100 },
++		{ 8, 640000, 100 }, { 16, 1800000, 100 }, { 17, 1304000, 100 }, { 23, 3312000, 100 },  /* rb2: L23A fixed 3.312 V */
+ 	};
+ 	char line[160];
+ 	size_t at = 0;
+@@ -6714,6 +6714,19 @@ wifi_rails_on(void)
+ 		}
+ 		at += (size_t)snprintf(line + at, sizeof(line) - at, " L%uA %s", rails[r].ldo, ok ? "on" : "FAILED");
+ 	}
++	/*
++	 * rain-1050: the WCN3950's 19.2 MHz reference comes from a PMIC clock buffer (RPM "clka", RF_CLK1 id 4,
++	 * RF_CLK2 id 5 on sm6115). The rails alone did not help (M4: votes ok, cap err 119 again), so turn both
++	 * buffers on: pin control ("pccb", the chip's clock request) and software enable ("swen").
++	 */
++	for (uint32_t id = 4; id <= 5; id++) {
++		bool ok = true;
++		for (uint32_t set = 0; set <= 1; set++) {
++			ok &= topaz_rpm_write(set, 0x616B6C63u, id, 0x62636370u, 1);
++			ok &= topaz_rpm_write(set, 0x616B6C63u, id, 0x6E657773u, 1);
++		}
++		at += (size_t)snprintf(line + at, sizeof(line) - at, " RF_CLK%u %s", id - 3, ok ? "on" : "FAILED");
++	}
+ 	LOG("wifi: RPM rail votes:%s", line);
+ 	IOSleep(10);                                    /* let the LDOs settle before the WLAN PD powers the chip */
+ }
