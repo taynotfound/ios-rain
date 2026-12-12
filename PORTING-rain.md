@@ -511,3 +511,33 @@ Its block calls `sandbox_container_path_for_pid(getpid())`; on 0 it makes
   and Safari loads a page.
 - Not shown: whether the syncdefaultsd/assetsd aborts (same abort frames, different callers) have the
   same cause.
+
+## 2026-12-12: L1 (1046 + 1047 + 1048, CI 48984224112), root image rebuild, TrollStore
+
+Boot L1, RAM boot, same userdata as K1, K1 args without `rain_surflog`. Log `build-rain/usblog-L1.txt`.
+- **1046:** `RAIN TOUCH: firmware 0d up, 720x1650, polling every 10 ms, 2 ms with a finger down`.
+- **1047:** the first join went to 5 GHz (`join: ItHurtsWhenIP ... 5580 MHz WPA2`, 40 s after boot). Hold
+  time still being watched.
+- **1048:** 0 `CRASH com.apple.Safari` (K1: 2). Pages are still fully black (user). WebContent started 3
+  times, the GPU process once; `RAIN OWNERS` shows MobileSafari with 1 surface, 0 MB: nothing was drawn.
+  Ruled out: the `connectx() - failed necp_set_socket_domain_attributes` lines (tracker tagging; it only
+  prints, the connect goes on). Not ruled out: privilege 10001 (`PRIV_NET_PRIVILEGED_SOCKET_DELEGATE`)
+  is denied to `com.apple.WebKit.Networking`, nsurlsessiond, mDNSResponder and others (0064 grants only
+  `PRIV_WORK_INTERVAL`; real iOS grants it by entitlement). Next Safari test is on the rebuilt root image
+  with the newest GPU user space (Metal buffer copy 0fac4ba, `bbdfd`/`bbdfdf`).
+
+Root image: `research/ipsw/` was gone (since 2026-12-05). Re-downloaded
+`iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw` (SHA-1 5606c298…0193, checked) with
+`ipsw download ipsw --device iPhone10,3 --build 20H392`; BuildManifest (d22ap, Erase): OS = 087-86698-044.dmg,
+SystemOS = 087-86593-047.dmg, AppOS = 087-86715-047.dmg, saved as `OS.dmg`/`SystemOS.dmg`/`AppOS.dmg`.
+`userland/out-gpu` is now the `gpu-userland` artifact of CI 48982141888 (62413a1); the previous one is
+`userland/out-gpu.e86949a`.
+
+Apps staged in `build-rain/apps/` (not in git): Unbound 1.13.2 for Discord 355.0 (release `discord-355.0-ios`
+of marioparaschiv/unbound, the successor of unbound-app; its loader no longer supports Discord < 355; old IPA in
+`apps/old/`), and **TrollStore's jailbreak helper** (`TrollStorePersistenceHelper.app` from
+`com.opa334.trollstorehelper_2.1.1_iphoneos-arm.deb`, opa334/TrollStore 2.1.1). Why TrollStore: our kernel
+takes entitlements from each binary's XML blob without CoreTrust (0035) and treats every root-fs binary as
+a platform binary, so the helper's own entitlements (MobileContainerManager, LaunchServices rebuild,
+persona spawn as root) should be granted. Expected use: open "TrollStore Helper", Install TrollStore (it
+downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Untested.
