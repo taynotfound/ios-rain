@@ -588,3 +588,5 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
 - Fix: the ADT's wlan node carries `local-mac-address` = TopazModem's fixed `our_mac` 02:54:4F:50:41:5A from
   the start (`tools/mkadt.py`; `build-rain/rain-ios-2g.adt` patched in place, parse/serialize round trip
   byte-identical before the change). Swap: no "Failed to open swap file" on M1 (it was 52 s in on L1).
+- **M3 (16:39, same kernel, ADT with the MAC): fixed.** Wi-Fi firmware failed again (60 `cap FAILED`), yet
+  SpringBoard drew 137 surfaces by 16:42 (2.7 min). First-boot widget/poster sig 9 kills as on earlier flashes.
