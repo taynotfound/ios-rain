@@ -1,5 +1,13 @@
 # sourced: fsck_clean repairs $img until a read-only check passes (hfsprogs quirks handled)
 fsck_clean() {
+	# rain: a second mount (file manager/udisks, /run/media/.../iOSRoot) while we fsck or write broke
+	# the catalog on 2026-12-12 ("Invalid key length (4, 18092)"): refuse while anything holds the image.
+	if [ -n "$(losetup -j "$img")" ]; then
+		echo "fsck: $img is attached to a loop device (mounted elsewhere?):" >&2
+		losetup -j "$img" >&2
+		echo "unmount it first, e.g. udisksctl unmount -b /dev/loopN" >&2
+		return 1
+	fi
 	for pass in 1 2 3; do
 		if fsck.hfsplus -f -n "$img" >/dev/null 2>&1; then
 			echo "fsck: clean (after $((pass - 1)) extra repair pass(es))"

@@ -560,3 +560,15 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
   Subsystem is ON`, then `Failed to open swap file 2` (ENOENT) at 15:23:15: `/private/var/vm` does not exist
   in the iOS root. `tools/sweet-root-tweaks.py` now creates it (root:wheel 755), so the next image swaps
   to the UFS when compressed memory fills. Untested on the phone; watch for `swapfile` lines and free pages.
+
+### Root image rebuild 2026-12-12: catalog broken by a second mount
+
+- `build-iosroot.sh` stopped at mkiosroot's final `fsck -n` ("Volume header needs minor repair", the known
+  hfsprogs 540.1 noise); `finish-iosroot.sh` then completed it (fsck clean, tweaks, simg at 15:39:46).
+- Afterwards the image was also mounted read-write by udisks2 at `/run/media/tay/iOSRoot`, and
+  `install-apps.sh` failed: `Invalid key length (4, 18092)`, unrepairable by `fsck -y`. Catalog leaf node 18092:
+  records 11-14 and 21 start 2 bytes late (their key length field is missing). They are the Arabic-named
+  Shortcuts examples (parents 293368/293369), the names Linux hfsplus decomposes differently from Apple.
+  Rebuilt from scratch rather than hand-patching the B-tree.
+- Scripts: `fsck_clean` (lib-fsck.sh) refuses while the image is attached to any loop device; mkiosroot's final
+  check uses `fsck_clean`; `build-iosroot.sh` now hands over to `finish-iosroot.sh`.

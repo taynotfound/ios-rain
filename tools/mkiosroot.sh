@@ -129,5 +129,7 @@ df -h "$work/root"
 sudo umount "$work/root"
 # Linux hfsplus decomposes some non-ASCII names (localized Shortcuts examples)
 # differently from Apple's tables; let fsck_hfs rewrite them, then verify.
-fsck.hfsplus -f -y "$out" | grep -v 'Illegal name' || true
-fsck.hfsplus -f -n "$out"
+# One -y pass is not always enough, and hfsprogs 540.1 keeps flagging the header: lib-fsck handles both.
+img=$out
+. "$(dirname "$0")/../build-rain/lib-fsck.sh"
+fsck_clean
