@@ -601,3 +601,10 @@ downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Unte
 - 1049: before `modem_boot` (wifi=1), vote L8A 640 mV, L16A 1.8 V, L17A 1.304 V, L23A 3.0 V, 100 mA, swen 1,
   active and sleep sets (as USB's L12/L15 votes in 1006), log `wifi: RPM rail votes: L8A on ...`.
   Voltages are the bengal icnss configs as remembered, not read from rain's DTS [guess]. CI 48993531744.
+
+- M4 (1049): all four rail votes acked, cap err 119 again. M5 (1050, + RF_CLK1/2 pin and software enable,
+  L23A 3.312 V): same. L1 and M5 logs match line for line up to cap. Every saved boot through L1 had
+  `cap ok`, every boot since the reflash (M1-M5, all warm reboots) failed: user space and battery ruled out.
+- M6: `fastboot oem poweroff`, Vol- + Power into fastboot, same 1050 kernel: `cap ok`, chip_id 130.
+  So a warm reboot keeps the bad state (the WCN3950 and/or the MSA in DDR). 1051: rails off 100 ms and the
+  1 MB MSA zeroed before the votes. To test, warm-reboot from a working boot. CI 48995490860.
