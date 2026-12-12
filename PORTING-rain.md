@@ -450,3 +450,30 @@ Order for the next session with the phone (the 2026-12-03 test plan is unchanged
 2. `sudo bash build-rain/apply-root-tweaks.sh` (poster fix ce041e0) and `install-gpu-root.sh`, flash userdata.
 3. Tests 1 to 7 of the plan above, one boot each; note touch feel on the first boot.
 4. When a build passes a RAM boot, flash it to `boot_a` (it still holds a November image).
+
+## 2026-12-12: K1 (1045, no reflash), **YouTube video plays**
+
+Boot K1: kernel 1045 (CI 47008517272), userdata unchanged since the T1 flash (1044-era user space; the
+`bbdfd` GPU user space is not installed because `research/ipsw/ios16-root.img` is gone from disk since
+2026-12-05 and must be rebuilt). Args as O1: `sweetusb=3 sweetfb_hwscale=1 rtc_off=1794075633 adsp=1
+sweetbl=1 modem=1 wifi=1 metal=1 metal_profile=1 metal_test=- sweetsurf_mb=1024 sweetfps=1
+rain_surflog=mediaserverd`. Log `build-rain/usblog-K1.txt` (not in git).
+
+- **Video works.** YouTube plays, 1080p included, slow but moving. 0 `CRASH mediaserverd` lines (every
+  earlier video attempt crashed it in H264SW). So the crash was the plane bytes-per-row at +0x08: with 0
+  bytes per row the decoder's store address ran 4 GB past the mapping. Test-plan item 1 is done.
+- **No black lines** this boot (user, YouTube and normal use). Not explained by 1045: it only fills the
+  plane blocks of multi-plane surfaces; the BGRA UI surfaces have planeCount 0. Needs a second boot with a
+  heavy app (Discord, Safari scroll, keyboard) before calling lines fixed. FPS lines: median 29, max 61.
+- **YouTube first launch crashed** (15:01:22): `Data/Stack execution not permitted ... protections were
+  read-write`, then sig 10 at pc = far = 0x211634078, inside a 0x210000000-0x212000000 rw region (tag 35).
+  Called from 0x1b76040b0 (shared cache). The second launch at 15:01:26 worked. First time this line appears
+  in any rain log.
+- **Notification prompt loop**: still there.
+- **Wi-Fi drop**: wifid sends DISASSOCIATE at 15:02:12 (one minute after boot; our driver refuses
+  `get DEAUTH` (29) next to it), and at 15:04:49 TopazModem logs `the AP ended the link, reason 33`
+  (802.11: QoS AP lacks bandwidth for this STA). Earlier drops were reason 16 (group rekey unanswered).
+- Usual first-minute churn: syncdefaultsd and assetsd abort, widget extensions hit check-in timeouts.
+
+Remaining test plan: items 2-3 (`bbdfd=noubwc`/`sysmem`) need the rebuilt root image and a userdata
+flash; item 4 (`rain_scalealt`/`sweetfb_hwscale=0`) only matters if lines come back.

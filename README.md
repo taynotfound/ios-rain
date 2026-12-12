@@ -52,10 +52,10 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 | Vibration | Works (GPIO 36, 0991) |
 | Audio | **Works** with `adsp=1`: rain's own ADSP firmware (APR/Elite), AFE, SoundWire codec, AW87390 amp (0990, 1003, 1008), iOS through the RedwoodAudio HAL plug-in and Apple's VirtualAudio router. `adsp_tone=N` plays a test chime at boot (1009) |
 | Brightness | Works with `sweetbl=1` (1004, 1014): the slider sets the panel over DSI (DCS 0x51); the backlight publishes `IODisplayParameters` so CoreBrightness drives it instead of dimming in software. 57 fps with it on |
-| Wi-Fi | **Works** with `modem=1 wifi=1` (1015): the modem boots from `modem_a` (firmware, tftp files and `bdwlan.bin` found by name in its FAT), WCN3950 firmware WLAN.HL.3.2.4 reaches mission mode, scans 2.4 and 5 GHz, joins WPA2 networks; iOS Settings and Safari work over it. Do not add `modem_watch=1` (it stops serving the modem after N seconds). Signal bars show. Known: WPA2-PSK only; slow pages |
-| Black lines | **Not fixed.** Black/garbled lines appear under load (Discord, Safari, scrolling). They come from the panel showing a frame the GPU is still writing. Only 1033 (every swap waits for the panel to switch) removed them, and it was slow; 1035/1037/1039 (cheaper waits) did not. Boot arg `rain_swapwait=2` (1039) restores the 1033 behaviour for testing |
+| Wi-Fi | **Works** with `modem=1 wifi=1` (1015): the modem boots from `modem_a` (firmware, tftp files and `bdwlan.bin` found by name in its FAT), WCN3950 firmware WLAN.HL.3.2.4 reaches mission mode, scans 2.4 and 5 GHz, joins WPA2 networks; iOS Settings and Safari work over it. Do not add `modem_watch=1` (it stops serving the modem after N seconds). Signal bars show. Known: WPA2-PSK only; slow pages; the link drops after a few minutes (AP reason 16 or 33) |
+| Black lines | **Not fixed.** Black/garbled lines appear under load (Discord, Safari, scrolling). They come from the panel showing a frame the GPU is still writing. Only 1033 (every swap waits for the panel to switch) removed them, and it was slow; 1035/1037/1039 (cheaper waits) did not. Boot arg `rain_swapwait=2` (1039) restores the 1033 behaviour for testing. None seen on boot K1 (1045, 2026-12-12); cause unknown, needs a second boot with Discord/Safari |
 | Safari, web content | **Not working:** complex pages stay blank. WebKit's GPU process binds Metal buffers at offsets the Adreno cannot read; userland commit `0fac4ba` copies those (built, not yet tested on the phone). Some WebKit surfaces wrap process memory and get no drawable (`0xe00002c7`), still open |
-| Video (YouTube) | **Crashes:** mediaserverd throws `-[__NSCFNumber objectForKey:]` on every frame because the display published `DisplayPipePlaneBaseAlignment` as a number; CoreMedia wants dictionaries. Fixed in 1040 (built, not yet tested) |
+| Video (YouTube) | **Works**, 1080p included, slow. mediaserverd crashed on every frame until 1040 (`DisplayPipePlaneBaseAlignment` as a dictionary) and 1045 (plane bytes per row at +0x10, where IOSurface reads it); verified on boot K1, 2026-12-12 |
 | Notifications | **Broken:** the "Allow notifications" prompt returns endlessly, whatever the answer. The notification server runs inside SpringBoard; cause unknown |
 | Wallpaper | Works: the chosen wallpaper is kept across reboots |
 | Bluetooth, camera, sensors | Not started (sensors: [docs/SENSORS-rain.md](docs/SENSORS-rain.md)) |
@@ -63,7 +63,7 @@ values in the shim and `tools/mkadt.py`, `build-rain/`, and the porting log
 
 ### Next
 
-Test 1040 (video) and the Metal buffer copy (Safari); find the real cause of the black lines without the slow 1033 wait; the notification prompt loop; then Bluetooth and the final kernel in `boot_a`.
+Rebuild the root image (`research/ipsw/` is gone) to test the Metal buffer copy (Safari) and `bbdfd`; confirm the lines are gone or find the real cause of the black lines without the slow 1033 wait; the notification prompt loop; then Bluetooth and the final kernel in `boot_a`.
 
 Everything still missing, with an honest overall percentage: [ROADMAP-rain.md](ROADMAP-rain.md).
 
