@@ -412,3 +412,41 @@ the UFS IOMedia (Settings storage); panel off on lock (DCS 0x28/0x10); sample a 
 (expected: waiting on CommCenter, which is removed). Cellular: UIM card status and NAS registration over QRTR
 are kernel-only and were done on this SoC by topaz-woa; data needs the IPA. Not possible: Apple services, Siri,
 fingerprint.
+
+## 2026-12-12: cloud session without the phone; Actions was off; patch 1046
+
+Nothing was run on the phone. State found and work done:
+
+- **GitHub Actions had been disabled for the repository** (observed: starting `userland.yml` on `rain`
+  answered HTTP 422 "Actions has been disabled for this repository"; last runs 2026-12-03). The user switched
+  it back on during this session. Why it was off is not known. `rain` is the only branch on GitHub and the
+  default one; all work goes there (user, 2026-12-12: "only work on main").
+- `bbdfdf=` in `bbd_wrap.c` (commit d68e289) had never been built: the last user-space build before today
+  was CI 47008813227 (commit e86949a, `bbdfd=` only). Test 5 of the plan needs today's `userland` run,
+  `install-gpu-root.sh` and a userdata flash.
+- The `xnu-buildtree` artifact of CI 47008517272 has expired (7 days); the kernel artifact of that run is
+  kept until 2027-03-03. The patched source can be rebuilt on any Linux machine: clone
+  `apple-oss-distributions/xnu` at `xnu-8796.141.3`, run `xnu/patches/0020-stage-bearssl.sh`, then
+  `git apply` blacktop's top-level patches and ours in name order (286 of ours apply; the pthread and HFS
+  staging scripts need `xcrun`, and no patch depended on them here). Generated headers are missing, so
+  whole files do not compile that way.
+- **Patch 1046 (written, not compiled by CI, not booted):** the touch chip is read every 2 ms while a finger
+  is down (boot-arg `raintouch_ms`, 1..10, default 2) and every 10 ms otherwise; the firmware liveness check
+  counts milliseconds instead of reads. Checked here: the patch applies on top of 1045, and the changed
+  function compiles without warnings in a stand-alone harness (stub declarations, host clang). Expected log
+  line: `RAIN TOUCH: firmware .. up, 720x1650, polling every 10 ms, 2 ms with a finger down`. To judge on the
+  phone: scrolling and flick speed in Settings; `raintouch_ms=10` gives the old behaviour for comparison.
+- **Two "next steps" of research pass 4 were wrong** (read in the patched source, corrected in
+  docs/RESEARCH-bugs-rain.md):
+  - *Panel off on lock* already exists: `kSweetFBRequestPowerChange` calls `AppleCLCD::setPanelOn(false)`,
+    which sends brightness 0, DCS 0x28 and 0x10 and stops the touch polling (0984). What is still missing for
+    battery life is CPU idle and GPU/clock gating.
+  - *`BSD Name`/`Size` on the UFS IOMedia*: there is no IOMedia. `bsd/dev/sweet_ufs.c` is a plain BSD disk
+    (`bdevsw`, `/dev/ufsroot0`) with no IOKit object, so this would be a new IOService, not two properties.
+    A wrong storage size has also never been seen on rain (it was read off other ports). Not done.
+
+Order for the next session with the phone (the 2026-12-03 test plan is unchanged and still first):
+1. Take the kernel and the `gpu-userland` artifact of today's runs (IDs below).
+2. `sudo bash build-rain/apply-root-tweaks.sh` (poster fix ce041e0) and `install-gpu-root.sh`, flash userdata.
+3. Tests 1 to 7 of the plan above, one boot each; note touch feel on the first boot.
+4. When a build passes a RAM boot, flash it to `boot_a` (it still holds a November image).

@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: taynotfound <marztayron@gmail.com>
+Date: Sat, 12 Dec 2026 12:00:00 +0100
+Subject: [PATCH] rain-1046: read the touch chip every 2 ms while a finger is down
+
+The NT36525B point buffer was read every 10 ms whether or not a finger
+was on the glass. A moving finger then reached iOS as one position per
+10 ms plus the read time, and iOS works out scroll speed from those
+positions (z3sios saw wrong swipe speed until it read every 2 ms with a
+finger down). Now: 10 ms while idle, raintouch_ms (boot-arg, default 2,
+1..10) while any finger is down. Every changed position already is its
+own HID event with its own timestamp (SweetHIDTouch::touch).
+
+The firmware liveness check ran every 100th read (1 s at 10 ms); it now
+counts milliseconds, so it stays at 1 s with either period.
+
+Cost: one read is a 3-byte and a 62-byte SPI command at 1.2 MHz, about
+0.5 ms of busy waiting, so up to a quarter of one core while a finger
+is down. Not compiled and not run on the phone yet.
+---
+diff --git a/bsd/dev/sweet_touch.c b/bsd/dev/sweet_touch.c
+index 545e691..96280e3 100644
+--- a/bsd/dev/sweet_touch.c
++++ b/bsd/dev/sweet_touch.c
+@@ -1546,9 +1546,19 @@ rain_touch_run(unsigned stop)
+ 			crop = 0;
+ 		}
+ 	}
++	/*
++	 * 1046: 10 ms between reads is fine for noticing a finger, but a moving finger then gives
++	 * iOS a position at most every 10 ms plus the read, and scroll speed is computed from
++	 * those. While a finger is down read every raintouch_ms (default 2, 1..10); each changed
++	 * position is its own HID event with its own timestamp (SweetHIDTouch::touch).
++	 */
++	uint32_t fast = 2;
++	(void)PE_parse_boot_argn("raintouch_ms", &fast, sizeof(fast));
++	fast = fast < 1 ? 1 : (fast > 10 ? 10 : fast);
++	unsigned period = 10;                           /* ms until the next read */
+ 	rn.stage = "nvt run";
+-	printf("RAIN TOUCH: firmware %02x up, %ux%u, polling every 10 ms\n", nf.info[0],
+-	    ((uint32_t)nf.info[4] << 8) | nf.info[5], ((uint32_t)nf.info[6] << 8) | nf.info[7]);
++	printf("RAIN TOUCH: firmware %02x up, %ux%u, polling every 10 ms, %u ms with a finger down\n", nf.info[0],
++	    ((uint32_t)nf.info[4] << 8) | nf.info[5], ((uint32_t)nf.info[6] << 8) | nf.info[7], fast);
+ 	for (;;) {
+ 		int x[TOUCH_MAX] = { 0 }, y[TOUCH_MAX] = { 0 };
+ 		uint32_t mask = 0;
+@@ -1563,7 +1573,9 @@ rain_touch_run(unsigned stop)
+ 			rain_nvt_reload();
+ 			dead = 0;
+ 		}
+-		if (++tick % 100u == 0) {
++		tick += period;                         /* ms since the last liveness check */
++		if (tick >= 1000u) {
++			tick = 0;
+ 			dead = rain_nvt_alive() ? 0 : dead + 1;
+ 			if (dead >= 2) {
+ 				rain_nvt_reload();
+@@ -1578,7 +1590,8 @@ rain_touch_run(unsigned stop)
+ 				printf("RAIN TOUCH: giving up after %u read errors\n", errs);
+ 				return;
+ 			}
+-			touch_wait(10);
++			period = 10;
++			touch_wait(period);
+ 			continue;
+ 		}
+ 		errs = 0;
+@@ -1631,7 +1644,8 @@ rain_touch_run(unsigned stop)
+ 		if (stop == 3 && nf.t3_frames >= 300) {
+ 			rain_touch_report();
+ 		}
+-		touch_wait(10);
++		period = mask ? fast : 10;
++		touch_wait(period);
+ 	}
+ }
+ 

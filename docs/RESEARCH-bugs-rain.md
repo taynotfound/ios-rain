@@ -461,7 +461,8 @@ wallpaper (7), GPU speed (8), newer iOS (9).
   not used. z3sios (iOS on a Galaxy) found swipe velocity wrong until it polled every 2 ms while a finger
   is down and gave each sample its own timestamp [web].
 - Fix A (small): 2 ms while any finger is down, 10 ms (or 20 ms) when idle; timestamp each report when it
-  is read, not per batch. Confidence **high**.
+  is read, not per batch. Confidence **high**. *2026-12-12: written as patch 1046 (`raintouch_ms`), not
+  built or booted yet; each position already had its own timestamp.*
 - Fix B (better for battery, section 10.5): TLMM interrupt on GPIO 80, falling edge, as the fog kernel's
   `nt36525b_spi` driver does [src: r0ddty/kernel_xiaomi_fog `drivers/input/touchscreen/nt36525b_spi`].
   Confidence **medium** (needs a TLMM interrupt path in our kernel; the charger already uses GPIO 84 the
@@ -508,6 +509,8 @@ Three independent pieces; do them in this order.
 2. **Panel and touch off while locked**: backboardd turns the display off through IOMobileFramebuffer
    power; answer it with DCS `0x28` (display off) + `0x10` (sleep in), backlight 0, stop touch polling, and
    the reverse on wake (0984 already has the wake half). Scion does this [web]. Confidence **high**.
+   *Correction 2026-12-12 [repo]: this is already in the kernel. `kSweetFBRequestPowerChange` calls
+   `AppleCLCD::setPanelOn(false)`: brightness 0, DCS 0x28, 0x10, touch polling stopped. Nothing to do.*
 3. **Clocks and rails through RPM**: GPU off when idle (GMU-less A610: drop the GPU clock and GX rail
    between frames), DDR vote down. `topaz_rpm_write` (0145) is the call. Confidence **medium**.
 
@@ -607,6 +610,9 @@ iOS side, smallest first:
   service (IOMedia) so `diskmanagementd`/CacheDelete can match it [web]; ios-sweet saw a crash where
   `volumeTotalCapacity` was nil [web]. Fix: publish both properties on our UFS IOMedia (`0028`).
   Confidence **high**.
+  *Correction 2026-12-12 [repo]: we have no IOMedia. `bsd/dev/sweet_ufs.c` is a BSD-only disk
+  (`/dev/ufsroot0`), so this needs a new IOService, and a wrong size has not been seen on rain. Confidence
+  **low** until the wrong size is seen on the phone.*
 
 ### 10.12 Keyboard and text input
 
