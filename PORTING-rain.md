@@ -541,3 +541,22 @@ takes entitlements from each binary's XML blob without CoreTrust (0035) and trea
 a platform binary, so the helper's own entitlements (MobileContainerManager, LaunchServices rebuild,
 persona spawn as root) should be granted. Expected use: open "TrollStore Helper", Install TrollStore (it
 downloads TrollStore.tar from GitHub), then install IPAs from Files/Safari. Untested.
+
+### L1 later: Wi-Fi holds, YouTube stop, Metal alignment fix, swap
+
+- **Wi-Fi (1047):** on 5580 MHz from 15:23:33, group rekey 15:29:04 answered, no `AP ended the link`
+  through 15:31 (7.5 min, longer than either 2.4 GHz drop).
+- **YouTube video stopped** (user: "crashed i think") at about 15:28:19: no CRASH line, no kill line;
+  audio stream stopped after 36.6 s. Just before, three kernel warnings `creating writable mapping from
+  IOMemoryDescriptor(kIODirectionOut)` with backtraces. Memory at that time: 1588 free pages (25 MB),
+  55804 wired (872 MB), 805 surfaces / 538 MB. Cause not established.
+- **Safari, userland d92538b (CI 48985729507):** `RedwoodMetalDevice` now answers
+  `iosurfaceTextureAlignmentBytes`/`iosurfaceReadOnlyTextureAlignmentBytes` = 16 and the linear ones
+  (`linearTextureAlignmentBytes`, `deviceLinear*`, `minimumLinearTextureAlignmentForPixelFormat:`) = 64,
+  as AdrenoMetal PRs 74/77 found necessary (all six selectors exist in the 20H392 shared cache). Before, it
+  answered `_MTLDevice`'s defaults. WebKit owned 10 surfaces / 47 MB at 15:27:36, so pages are drawn
+  somewhere but show black. Staged in `userland/out-gpu` (previous: `out-gpu.62413a1`). Untested.
+- **No swap at all so far:** the kernel runs `vm_compressor_mode` 4 (compressor + swap) and logs `VM Swap
+  Subsystem is ON`, then `Failed to open swap file 2` (ENOENT) at 15:23:15: `/private/var/vm` does not exist
+  in the iOS root. `tools/sweet-root-tweaks.py` now creates it (root:wheel 755), so the next image swaps
+  to the UFS when compressed memory fills. Untested on the phone; watch for `swapfile` lines and free pages.

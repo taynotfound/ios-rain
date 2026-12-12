@@ -207,6 +207,18 @@ def posters(root):
                 print(f'posters: moved /{rel} aside')
 
 
+def swap(root):
+    """rain: the kernel runs the compressor with swap (vm_compressor_mode 4) and makes
+    /private/var/vm/swapfileN when compressed memory fills up. iOS ships no /private/var/vm, so every
+    try failed ("Failed to open swap file 2" = ENOENT, boot L1) and the 2.5 GiB had no swap behind it."""
+    d = os.path.join(root, 'private/var/vm')
+    if not os.path.isdir(d):
+        os.makedirs(d)
+        os.chown(d, 0, 0)
+        os.chmod(d, 0o755)
+        print('mkdir', d)
+
+
 def main():
     if len(sys.argv) != 2 or not os.path.isdir(os.path.join(sys.argv[1], 'System/Library/xpc')):
         sys.exit(__doc__)
@@ -217,6 +229,7 @@ def main():
     audio(root)
     timezone(root)
     posters(root)
+    swap(root)
     merge_pref(root, 'com.apple.migration', {
         'LastSystemVersion': BUILD,
         'DMUserDataDisposition': {'SyntheticDidUpgrade': False, 'buildVersion': BUILD}})
