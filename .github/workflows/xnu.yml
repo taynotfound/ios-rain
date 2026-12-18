@@ -152,5 +152,6 @@ jobs:
         if: always()
         with:
           name: xnu-kernel
+          retention-days: 3
           path: out/
           if-no-files-found: warn

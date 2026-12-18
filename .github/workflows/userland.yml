@@ -43,6 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gpu-userland
+          retention-days: 3
           path: |
             userland/out-gpu/*.dylib
             userland/out-gpu/backboardd
